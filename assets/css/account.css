@@ -42,8 +42,22 @@ body.society-invalid .navbar__menu a.js-account-chip {
   text-align: left;
 }
 
-.account-dialog__title {
+.account-dialog__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   margin: 0 0 0.9rem;
+}
+
+.account-dialog__aside {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+
+.account-dialog__title {
+  margin: 0;
   font-weight: 600;
   font-size: 1.1rem;
   color: var(--headings-color, inherit);
