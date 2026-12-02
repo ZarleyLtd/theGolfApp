@@ -1,10 +1,11 @@
 /**
- * Accounts for admin/society-admin.html.
+ * Accounts on admin/society-admin.html.
  *
- * - Edit Player modal: Link / Unlink / Invite controls next to the Player Name label, with the linked
+ * - Players list: a link icon after the name of any player linked to an account (linkedHandle()).
+ * - Edit Player modal: Link / Unlink / Invite controls beside the Player Name label, with the linked
  *   account's nickname. This is the only place invites are issued (captains and admins).
  *   Link (admins only) attaches any existing account, including the admin's own, to the player.
- * - Accounts tab: which players have accounts, pending codes, reset codes, unlink and (admins) roles.
+ * Account details (reset codes, roles, admin, disable) live on admin/accounts.html.
  *
  * Uses the account actions in golfapp-api. The username is shown as "Nickname".
  */
@@ -30,16 +31,12 @@
     return typeof AccountSession !== 'undefined' && AccountSession.isAdmin();
   }
 
-  function container() {
-    return document.getElementById('accounts-container');
-  }
-
   function post(action, data) {
     return ApiClient.post(action, data || {}, state.societyId);
   }
 
   function flash(text, anchor) {
-    if (global.BriefMessage) global.BriefMessage.show(text, anchor || container(), { durationMs: 1400 });
+    if (global.BriefMessage) global.BriefMessage.show(text, anchor || document.body, { durationMs: 1400 });
   }
 
   function reportError(err, anchor) {
@@ -52,20 +49,14 @@
 
   function load() {
     if (!state.societyId) return Promise.resolve();
-    var el = container();
-    if (el && !state.loaded) el.innerHTML = '<div class="loading">Loading accounts...</div>';
-    state.loading = post('listSocietyAccounts', {})
-      .then(function (res) {
-        state.players = res.players || [];
-        state.invites = res.invites || [];
-        state.loaded = true;
-        render();
-        renderPlayerControls();
-      })
-      .catch(function (err) {
-        if (el) el.innerHTML = '<div class="empty-state">' + esc(err.message || 'Could not load accounts') + '</div>';
-        throw err;
-      });
+    state.loading = post('listSocietyAccounts', {}).then(function (res) {
+      state.players = res.players || [];
+      state.invites = res.invites || [];
+      state.loaded = true;
+      // Players list shows a link icon for linked players.
+      if (typeof global.renderPlayers === 'function' && global.players && global.players.length) global.renderPlayers();
+      renderPlayerControls();
+    });
     return state.loading;
   }
 
@@ -78,12 +69,14 @@
     return state.players.filter(function (p) { return p.playerId === playerId; })[0] || null;
   }
 
-  function pendingFor(playerId) {
-    return state.invites.filter(function (i) { return i.purpose === 'invite' && i.playerId === playerId; })[0] || null;
+  /** Nickname of the account linked to the player, or '' (used by renderPlayers). */
+  function linkedHandle(playerId) {
+    var p = playerRow(playerId);
+    return p && p.account ? p.account.handle : '';
   }
 
-  function pendingResetFor(handle) {
-    return state.invites.filter(function (i) { return i.purpose === 'reset' && i.handle === handle; })[0] || null;
+  function pendingFor(playerId) {
+    return state.invites.filter(function (i) { return i.purpose === 'invite' && i.playerId === playerId; })[0] || null;
   }
 
   function canUnlink(acc) {
@@ -102,15 +95,11 @@
 
   function codeHtml(res, playerName) {
     var societyName = (document.getElementById('societyName') || {}).textContent || state.societyId;
-    var message = res.purpose === 'reset'
-      ? 'Your theGolfApp password reset code is ' + res.code + ' (nickname: ' + res.handle +
-        '). Open ' + siteLink() + ', tap Connect → Forgot password, and enter it within 24 hours.'
-      : 'Your theGolfApp invite code for ' + societyName + ' is ' + res.code +
-        '. Open ' + siteLink() + ', tap Connect → Register, and choose a nickname and password.' +
-        ' Already registered? Tap your nickname → Add a society instead.';
-    var title = res.purpose === 'reset' ? 'Reset code for ' + esc(res.handle) : 'Invite for ' + esc(playerName);
+    var message = 'Your theGolfApp invite code for ' + societyName + ' is ' + res.code +
+      '. Open ' + siteLink() + ', tap Connect → Register, and choose a nickname and password.' +
+      ' Already registered? Tap your nickname → Add a society instead.';
     return '<div class="accounts-code">' +
-      '<p><strong>' + title + '</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
+      '<p><strong>Invite for ' + esc(playerName) + '</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
       '<p class="accounts-code__value">' + esc(res.code) + '</p>' +
       '<textarea readonly rows="3" class="accounts-code__message">' + esc(message) + '</textarea>' +
       '<button type="button" class="btn btn-small" data-act="copy">Copy message</button>' +
@@ -127,113 +116,6 @@
       ta.select();
       try { document.execCommand('copy'); done(); } catch (err) {}
     }
-  }
-
-  /* ---------- Accounts tab ---------- */
-
-  function render() {
-    var el = container();
-    if (!el) return;
-    if (!state.players.length) {
-      el.innerHTML = '<div class="empty-state">Add players first, then invite them from Edit Player.</div>';
-      return;
-    }
-    var linked = state.players.filter(function (p) { return p.account; }).length;
-    var html = '<p class="accounts-summary">' + linked + ' of ' + state.players.length +
-      ' players have registered. To invite or link a player, open them on the <strong>Players</strong> tab.</p>';
-    html += '<div id="accounts-code-box"></div>';
-    html += '<table class="accounts-table"><thead><tr><th>Player</th><th>Account</th><th></th></tr></thead><tbody>';
-    state.players.forEach(function (p) {
-      var acc = p.account;
-      var status = '';
-      var actions = '';
-      if (acc) {
-        status = '<strong>' + esc(acc.handle) + '</strong>' +
-          (acc.role === 'captain' ? ' <span class="accounts-badge">Captain</span>' : '') +
-          (acc.isAdmin ? ' <span class="accounts-badge accounts-badge--admin">Admin</span>' : '') +
-          (acc.disabled ? ' <span class="accounts-badge accounts-badge--off">Disabled</span>' : '') +
-          (acc.lastSeenAt ? '<br><small>Last seen ' + esc(fmtDate(acc.lastSeenAt)) + '</small>' : '');
-        var reset = pendingResetFor(acc.handle);
-        if (reset) status += '<br><small>Reset code issued, expires ' + esc(fmtDate(reset.expiresAt)) + '</small>';
-        if (!acc.isAdmin || isAdmin()) {
-          actions += '<button type="button" class="btn btn-small btn-secondary" data-act="reset" data-account="' + esc(acc.id) + '">Reset code</button>';
-        }
-        if (isAdmin()) {
-          actions += acc.role === 'captain'
-            ? '<button type="button" class="btn btn-small btn-secondary" data-act="role" data-role="player" data-account="' + esc(acc.id) + '">Make player</button>'
-            : '<button type="button" class="btn btn-small btn-secondary" data-act="role" data-role="captain" data-account="' + esc(acc.id) + '">Make captain</button>';
-        }
-        if (canUnlink(acc)) {
-          actions += '<button type="button" class="btn btn-small btn-danger-outline" data-act="unlink" data-player="' + esc(p.playerId) + '">Unlink</button>';
-        }
-      } else {
-        var inv = pendingFor(p.playerId);
-        status = inv
-          ? '<small>Invite issued, expires ' + esc(fmtDate(inv.expiresAt)) + '</small>'
-          : '<small>Not registered</small>';
-        if (inv) {
-          actions += '<button type="button" class="btn btn-small btn-danger-outline" data-act="revoke" data-invite="' + esc(inv.id) + '">Revoke invite</button>';
-        }
-      }
-      html += '<tr><td>' + esc(p.playerName) + '</td><td>' + status + '</td><td class="accounts-actions">' + actions + '</td></tr>';
-    });
-    html += '</tbody></table>';
-    el.innerHTML = html;
-  }
-
-  /* ---------- shared actions ---------- */
-
-  function confirmAsk(message, label) {
-    return typeof global.showConfirmModal === 'function'
-      ? global.showConfirmModal({ message: message, confirmLabel: label })
-      : Promise.resolve(global.confirm(message));
-  }
-
-  function unlinkPlayer(playerId) {
-    var p = playerRow(playerId);
-    if (!p || !p.account) return Promise.resolve(false);
-    return confirmAsk('Unlink ' + p.account.handle + ' from ' + p.playerName +
-      '? Their account stays, but it will no longer be linked to this player.', 'Unlink')
-      .then(function (yes) {
-        if (!yes) return false;
-        return post('unlinkAccount', { accountId: p.account.id }).then(function () { return load(); }).then(function () { return true; });
-      });
-  }
-
-  function runButton(btn, promise) {
-    btn.disabled = true;
-    return promise
-      .catch(function (err) { reportError(err, btn); })
-      .then(function () { btn.disabled = false; });
-  }
-
-  function onTabClick(e) {
-    var btn = e.target.closest ? e.target.closest('[data-act]') : null;
-    if (!btn || !container().contains(btn)) return;
-    var act = btn.getAttribute('data-act');
-    if (act === 'copy') return copyFrom(container(), btn);
-    var run = null;
-    if (act === 'reset') {
-      run = post('issueInvite', { purpose: 'reset', accountId: btn.getAttribute('data-account') })
-        .then(function (res) {
-          return load().then(function () {
-            var box = document.getElementById('accounts-code-box');
-            if (box) {
-              box.innerHTML = codeHtml(res);
-              box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          });
-        });
-    } else if (act === 'revoke') {
-      run = post('revokeInvite', { inviteId: btn.getAttribute('data-invite') })
-        .then(function () { flash('Invite revoked', btn); return load(); });
-    } else if (act === 'role') {
-      run = post('setSocietyRole', { accountId: btn.getAttribute('data-account'), role: btn.getAttribute('data-role') })
-        .then(function () { flash('Role updated', btn); return load(); });
-    } else if (act === 'unlink') {
-      run = unlinkPlayer(btn.getAttribute('data-player')).then(function (done) { if (done) flash('Unlinked', btn); });
-    }
-    if (run) runButton(btn, run);
   }
 
   /* ---------- Edit Player modal ---------- */
@@ -287,6 +169,27 @@
     el.innerHTML = html;
   }
 
+  function confirmAsk(message, label) {
+    return typeof global.showConfirmModal === 'function'
+      ? global.showConfirmModal({ message: message, confirmLabel: label })
+      : Promise.resolve(global.confirm(message));
+  }
+
+  function unlinkPlayer(playerId) {
+    var p = playerRow(playerId);
+    if (!p || !p.account) return Promise.resolve(false);
+    return confirmAsk('Unlink ' + p.account.handle + ' from ' + p.playerName +
+      '? Their account stays, but it will no longer be linked to this player.', 'Unlink')
+      .then(function (yes) {
+        if (!yes) return false;
+        var mine = p.account.id === (AccountSession.account() || {}).id;
+        return post('unlinkAccount', { accountId: p.account.id })
+          .then(function () { return mine ? AccountSession.refresh() : null; })
+          .then(load)
+          .then(function () { return true; });
+      });
+  }
+
   function openLinkPicker(anchor) {
     var p = playerRow(modalPlayerId);
     if (!p) return Promise.resolve();
@@ -320,14 +223,15 @@
           '<label class="account-dialog__label">Account (nickname)<select class="account-dialog__input" name="accountId">' + options + '</select></label>',
         submitLabel: 'Link',
         onSubmit: function (form) {
-          return post('linkAccount', { accountId: form.elements.accountId.value, playerId: p.playerId })
+          var accountId = form.elements.accountId.value;
+          return post('linkAccount', { accountId: accountId, playerId: p.playerId })
             .then(function (r) {
               AccountSession.closeDialog();
               flash('Linked ' + r.handle, controlsEl());
               // Linking yourself changes your own memberships: refresh the session summary.
-              if (form.elements.accountId.value === me) return AccountSession.refresh();
+              if (accountId === me) return AccountSession.refresh();
             })
-            .then(function () { return load(); });
+            .then(load);
         }
       });
     });
@@ -356,25 +260,20 @@
         if (done) flash('Unlinked', controlsEl());
       });
     }
-    if (run) runButton(btn, run);
+    if (!run) return;
+    btn.disabled = true;
+    run.catch(function (err) { reportError(err, btn); }).then(function () { btn.disabled = false; });
   }
 
   function init(societyId) {
     state.societyId = societyId;
-    var el = container();
-    if (el && !el._accountsBound) {
-      el.addEventListener('click', onTabClick);
-      el._accountsBound = true;
-    }
     var modal = document.getElementById('playerModal');
     if (modal && !modal._accountsBound) {
       modal.addEventListener('click', onModalClick);
       modal._accountsBound = true;
     }
-    // Tab opened before the page finished its checks: load now.
-    var tab = document.getElementById('accounts-tab');
-    if (tab && tab.classList.contains('active')) load();
+    load().catch(function (err) { console.warn('Accounts not loaded:', err); });
   }
 
-  global.SocietyAdminAccounts = { init: init, load: load, showForPlayer: showForPlayer };
+  global.SocietyAdminAccounts = { init: init, load: load, showForPlayer: showForPlayer, linkedHandle: linkedHandle };
 })(typeof window !== 'undefined' ? window : this);

@@ -20,8 +20,8 @@ RLS is enabled with no policies, so only the Edge Function (service role) can re
 ## Roles
 
 - **Admin** (`accounts.is_admin`): every society, plus Societies, Courses, Settings and Accounts pages.
-- **Captain** (`account_societies.role = 'captain'`): `admin/society-admin.html` for that society, including the
-  Accounts tab where they issue player invites and reset codes.
+- **Captain** (`account_societies.role = 'captain'`): `admin/society-admin.html` for that society, where they issue
+  player invites and unlink players from Edit Player. Reset codes and roles are managed by admins on the Accounts page.
 - **Player**: identity only; the scorecard defaults to their player. Guests can still view everything and enter scores.
 
 ## Rollout
@@ -34,5 +34,7 @@ RLS is enabled with no policies, so only the Edge Function (service role) can re
    (codes are upper-case, no spaces).
 3. Invites are issued from **Edit Player** (Link / Unlink / Invite beside the Player Name label). Admins can also
    **Link** any existing account, including their own, to a player there or from `admin/accounts.html` → *Link to player*.
-   Promote captains with *Make captain* (Accounts tab) and admins with *Make admin* (Accounts page).
+   The players list marks linked players with a link icon. On `admin/accounts.html` (admins), tap an account to see
+   its societies and players and to Link / Unlink, *Make captain* / *Make player* per society, issue a reset code,
+   *Make admin*, or disable it.
 4. When captains are set up, turn the role checks on.

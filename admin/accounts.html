@@ -73,35 +73,76 @@
         border-radius: 6px;
         font-size: 1rem;
       }
-      .accounts-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-      .accounts-table th, .accounts-table td { padding: 0.6em 0.75em; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
-      .accounts-table th { background: #f6f7f9; font-size: 0.85em; }
-      .accounts-table small { color: #6b6e78; }
-      .accounts-table ul { margin: 0; padding: 0; list-style: none; }
-      .accounts-table li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin-bottom: 0.25em; }
-      .btn-link-small {
-        padding: 0.05em 0.6em;
-        border: 1px solid #c0392b;
-        border-radius: 999px;
-        background: #fff;
-        color: #c0392b;
-        font-size: 0.75rem;
-        cursor: pointer;
+      /* Account list: cards like the players list in society admin */
+      .accounts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1em;
       }
-      .accounts-actions { display: flex; flex-wrap: wrap; gap: 0.35em; justify-content: flex-end; }
-      .accounts-badge { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #e3f4f0; color: #117463; font-size: 0.75em; }
+      /* Theme spaces adjacent buttons ([type=button]+[type=button]); the grid/flex gap does it here. */
+      .account-card[type=button] + .account-card[type=button],
+      .account-mini-btn[type=button] + .account-mini-btn[type=button] { margin: 0; }
+      .account-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75em;
+        width: 100%;
+        margin: 0;
+        padding: 0.85em 1em;
+        border: 2px solid transparent;
+        border-radius: 12px;
+        background: #169179;
+        color: #fff;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+      .account-card:hover, .account-card:focus {
+        transform: translateY(-3px);
+        background: #127a68;
+        border-color: #127a68;
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+      }
+      .account-card--disabled, .account-card--disabled:hover { background: #8a8d94; border-color: #8a8d94; }
+      .account-card__main { display: flex; flex-direction: column; min-width: 0; }
+      .account-card__name { font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+      .account-card__sub { font-size: 0.85rem; opacity: 0.9; font-weight: 400; }
+      .account-card__badges { display: flex; flex-wrap: wrap; gap: 0.3em; justify-content: flex-end; }
+      .accounts-badge { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #e3f4f0; color: #117463; font-size: 0.75em; font-weight: 600; }
       .accounts-badge--admin { background: #e8eefc; color: #2b4ea8; }
       .accounts-badge--off { background: #fdecea; color: #a12a1f; }
+      .accounts-badge--you { background: #fff6d6; color: #7a5c00; }
+      .accounts-invites { list-style: none; margin: 0 0 1em; padding: 0; }
+      /* Account detail dialog */
+      .account-dialog__card.account-detail { width: min(30rem, 100%); }
+      .account-detail__meta { margin: 0 0 0.8rem; color: #5b5d66; font-size: 0.9rem; }
+      .account-detail__socs { list-style: none; margin: 0 0 1rem; padding: 0; }
+      .account-detail__soc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid #eceef2; }
+      .account-detail__soc-name { font-size: 0.92rem; line-height: 1.35; }
+      .account-detail__soc-actions, .account-detail__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      .account-detail__actions { margin: 0.4rem 0 0.6rem; }
+      .account-mini-btn {
+        margin: 0;
+        padding: 0.3em 0.85em;
+        border: 1px solid #169179;
+        border-radius: 999px;
+        background: #fff;
+        color: #117463;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        cursor: pointer;
+      }
+      .account-mini-btn:hover, .account-mini-btn:focus { background: #f3fbf9; color: #117463; }
+      .account-mini-btn--primary, .account-mini-btn--primary:hover, .account-mini-btn--primary:focus { background: #169179; color: #fff; }
+      .account-mini-btn--danger, .account-mini-btn--danger:hover, .account-mini-btn--danger:focus { border-color: #c0392b; color: #c0392b; background: #fff; }
+      .account-mini-btn:disabled { opacity: 0.6; cursor: wait; }
       .accounts-code { margin: 0 0 1em; padding: 1em; border: 2px solid #169179; border-radius: 12px; background: #f3fbf9; }
       .accounts-code p { margin: 0 0 0.5em; }
       .accounts-code__value { font-family: monospace; font-size: 1.6em; letter-spacing: 0.15em; font-weight: 700; }
       .accounts-code__message { width: 100%; box-sizing: border-box; margin-bottom: 0.5em; font-size: 0.9em; }
-      @media (max-width: 640px) {
-        .accounts-table thead { display: none; }
-        .accounts-table td { display: block; border-bottom: 0; }
-        .accounts-table tr { display: block; border-bottom: 1px solid #eee; }
-        .accounts-actions { justify-content: flex-start; }
-      }
     </style>
   </head>
   <body class="page-template has-hero-banner">
@@ -146,9 +187,10 @@
             <section class="accounts-section">
               <h2>All accounts</h2>
               <p>
-                Invites are issued from <strong>Edit Player</strong> in each society's Manage society page.
-                To add an admin, invite them as a player there, then use <strong>Make admin</strong> below.
-                <strong>Link to player</strong> attaches an account (including your own) to a player in any society.
+                Tap an account to see its societies, link it to a player in any society (your own account too),
+                issue a reset code or change admin rights. Invites are issued from <strong>Edit Player</strong> in each
+                society's Manage society page; to add an admin, invite them as a player, then open their account here
+                and choose <strong>Make admin</strong>.
               </p>
               <div id="adminInvites"></div>
               <input type="search" id="accountsFilter" class="accounts-filter" placeholder="Filter by nickname, player or society" aria-label="Filter accounts" />
