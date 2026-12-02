@@ -242,7 +242,8 @@
   }
 
   /**
-   * Open a modal card. opts: { title, body (html), submitLabel, onSubmit(form, btn) -> Promise, footer (html) }
+   * Open a modal card. opts: { title, headerAside (html, right of the title), body (html), submitLabel,
+   *   onSubmit(form, btn) -> Promise, footer (html) }
    */
   function openDialog(opts) {
     closeDialog();
@@ -254,7 +255,10 @@
     dialog.setAttribute('aria-labelledby', 'account-dialog-title');
     dialog.innerHTML =
       '<form class="account-dialog__card" novalidate>' +
+      '<div class="account-dialog__head">' +
       '<p id="account-dialog-title" class="account-dialog__title">' + esc(opts.title) + '</p>' +
+      (opts.headerAside ? '<div class="account-dialog__aside">' + opts.headerAside + '</div>' : '') +
+      '</div>' +
       '<div class="account-dialog__body">' + (opts.body || '') + '</div>' +
       '<p class="account-dialog__error" role="alert" hidden></p>' +
       '<div class="account-dialog__actions">' +
@@ -330,10 +334,9 @@
       body:
         field('handle', 'Nickname', 'text', 'username', ' maxlength="20"') +
         field('password', 'Password', 'password', 'current-password', ' maxlength="72"'),
+      headerAside: '<a href="#" data-account-open="register">Or Register new user</a>',
       submitLabel: 'Connect',
-      footer:
-        '<a href="#" data-account-open="register">Have an invite code? Register</a>' +
-        '<a href="#" data-account-open="reset">Forgot password?</a>',
+      footer: '<a href="#" data-account-open="reset">Forgot password?</a>',
       onSubmit: function (f, btn) {
         return post('connectAccount', { handle: val(f, 'handle'), password: f.elements.password.value })
           .then(function (res) {
