@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c3b72" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <script src="assets/js/utils/pwa.js"></script>
     <title>Scorecard</title>
     <meta
       name="description"
@@ -1022,7 +1027,7 @@
         </nav>
         <div class="footer__copyright">
           <p>
-            <span style="color: #169179;">by JP</span>
+            Created by <button type="button" class="jp-logo" style="--jp-logo-color: #169179" aria-label="JP logo: tap to replay its animation"><img src="assets/icons/jpLogo-white-rotated-2000.png" alt="JP"></button>
           </p>
         </div>
         <button id="backToTop" class="footer__bttop" aria-label="Back to top" title="Back to top">
@@ -1052,6 +1057,7 @@
     <script src="assets/js/utils/csv-loader.js"></script>
     <script src="assets/js/utils/courses-loader.js"></script>
     <script src="assets/js/utils/nav-active.js"></script>
+    <script src="assets/js/components/jp-logo.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
     <script src="assets/js/utils/admin-mode.js"></script>
     <script src="assets/js/utils/preserve-society-param.js"></script>
