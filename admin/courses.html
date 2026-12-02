@@ -437,6 +437,8 @@
           <li><a href="societies.html" target="_self">Societies</a></li>
           <li><a href="courses.html" target="_self">Courses</a></li>
           <li><a href="settings.html" target="_self">Settings</a></li>
+          <li><a href="accounts.html" target="_self">Accounts</a></li>
+          <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
         </ul>
       </nav>
     </header>
@@ -562,6 +564,8 @@
     <script src="../assets/js/config/sheets-config.js"></script>
     <script src="../assets/js/utils/sheets-read.js"></script>
     <script src="../assets/js/utils/api-client.js"></script>
+    <script src="../assets/js/utils/brief-message.js"></script>
+    <script src="../assets/js/utils/account-session.js"></script>
     <script src="../assets/js/utils/formatters.js"></script>
     <script src="../assets/js/utils/course-lookup-prompt.js"></script>
     <script src="../assets/js/utils/ai-models.js"></script>
@@ -1207,7 +1211,10 @@
 
         renderHoleInputs();
         var bootCourses = function() {
-          loadCourseLookupSettings().finally(loadCourses);
+          // Admin accounts only (the API enforces the same rule).
+          AccountSession.gatePage({ role: 'admin', content: '.admin-container' }).then(function(ok) {
+            if (ok) loadCourseLookupSettings().finally(loadCourses);
+          });
         };
         if (typeof AppConfig !== 'undefined' && AppConfig.init) {
           AppConfig.init().then(bootCourses).catch(bootCourses);

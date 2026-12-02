@@ -1211,7 +1211,7 @@
   }
 
   function getBlurLeaderboardForScores(outings, courseName, dateStr, scoreDates) {
-    if (global.AdminMode && AdminMode.isActive()) return false;
+    if (global.AccountSession && AccountSession.canSeeHiddenResults()) return false;
     var outing = findOutingForScores(outings, courseName, dateStr, scoreDates);
     return outing ? !!outing.blurLeaderboard : false;
   }

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { decode as base64Decode } from "https://deno.land/std@0.208.0/encoding/base64.ts";
+import * as Accounts from "./accounts.ts";
 
 /** Private Storage bucket for golf-app scorecard photos (signed URLs only). */
 const IMAGE_BUCKET = "golf-scorecards";
@@ -723,7 +724,84 @@ type ApiContext = {
   params: URLSearchParams;
   body: Record<string, unknown>;
   data: Record<string, unknown>;
+  /** Signed-in account for this request (POST `sessionToken`), or null for a guest. */
+  actor?: Accounts.Actor | null;
+  req?: Request;
 };
+
+/** POST actions that need a captain of the target society (or an admin). */
+const CAPTAIN_ACTIONS = new Set([
+  "updateSociety",
+  "savePlayer",
+  "updatePlayer",
+  "deletePlayer",
+  "saveOuting",
+  "updateOuting",
+  "deleteOuting",
+  "saveOutingTeam",
+  "saveHandicapRules",
+  "saveHandicapAdjustment",
+  "applyOutingAdjustments",
+  "mergeScores",
+  "importHistoricalAdjustments",
+  "generateOutingReport",
+]);
+
+/** POST actions that need an admin account. */
+const ADMIN_ACTIONS = new Set([
+  "createSociety",
+  "deleteSociety",
+  "saveCourse",
+  "updateCourse",
+  "deleteCourse",
+  "lookupCourseWithAi",
+  "saveAppSettings",
+]);
+
+/**
+ * Role guards are switched on by the function secret GOLFAPP_ENFORCE_ROLES=1, so the API can be
+ * deployed before the account-aware frontend is live (and captains have registered).
+ */
+const ENFORCE_ROLES = Deno.env.get("GOLFAPP_ENFORCE_ROLES") === "1";
+
+function guardPost(ctx: ApiContext) {
+  const { action, societyId, data, actor } = ctx;
+  if (!ENFORCE_ROLES) return;
+  if (ADMIN_ACTIONS.has(action)) {
+    Accounts.requireAdmin(actor ?? null);
+  } else if (CAPTAIN_ACTIONS.has(action)) {
+    // updateSociety names its target in data.societyId; everything else uses the request's society.
+    const target = action === "updateSociety"
+      ? String(data.societyId || societyId || "").trim().toLowerCase()
+      : societyId;
+    Accounts.requireCaptain(actor ?? null, target);
+  }
+}
+
+/** Account actions (POST only). Returns undefined when the action is not an account action. */
+async function dispatchAccountPost(ctx: ApiContext) {
+  const { sb, action, societyId, data, body, actor } = ctx;
+  const req = ctx.req!;
+  const a = actor ?? null;
+  switch (action) {
+    case "previewInvite": return await Accounts.previewInvite(sb, req, data);
+    case "registerAccount": return await Accounts.registerAccount(sb, req, data);
+    case "connectAccount": return await Accounts.connectAccount(sb, req, data);
+    case "whoAmI": return await Accounts.whoAmI(sb, a, body.sessionToken);
+    case "signOut": return await Accounts.signOut(sb, body.sessionToken);
+    case "resetPassword": return await Accounts.resetPassword(sb, req, data);
+    case "redeemInvite": return await Accounts.redeemInvite(sb, a, req, data);
+    case "issueInvite": return await Accounts.issueInvite(sb, a, societyId, data);
+    case "revokeInvite": return await Accounts.revokeInvite(sb, a, data);
+    case "listSocietyAccounts": return await Accounts.listSocietyAccounts(sb, a, societyId);
+    case "unlinkAccount": return await Accounts.unlinkAccount(sb, a, societyId, data);
+    case "setSocietyRole": return await Accounts.setSocietyRole(sb, a, societyId, data);
+    case "listAccounts": return await Accounts.listAccounts(sb, a);
+    case "setAccountAdmin": return await Accounts.setAccountAdmin(sb, a, data);
+    case "setAccountDisabled": return await Accounts.setAccountDisabled(sb, a, data);
+  }
+  return undefined;
+}
 
 function extractGeminiText(json: any): string {
   const parts = json?.candidates?.[0]?.content?.parts || [];
@@ -2438,19 +2516,32 @@ Deno.serve(async (req: Request) => {
       const action = String(body.action || "");
       const societyId = String(body.societyId || "").trim().toLowerCase();
       const data = (body.data as Record<string, unknown>) || body;
-      const result = await dispatchPost({
+      const actor = await Accounts.readActor(sb, body.sessionToken);
+      const ctx: ApiContext = {
         sb,
         action,
         societyId,
         params: new URLSearchParams(),
         body,
         data,
-      });
+        actor,
+        req,
+      };
+      const accountResult = await dispatchAccountPost(ctx);
+      if (accountResult !== undefined) return jsonResponse(accountResult);
+      guardPost(ctx);
+      const result = await dispatchPost(ctx);
       return jsonResponse(result);
     }
     return jsonResponse({ success: false, error: "Method not allowed" }, 405);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    if (err instanceof Accounts.ApiError) {
+      const payload: Record<string, unknown> = { success: false, error: message };
+      if (err.status === 401) payload.errorCode = "AUTH_REQUIRED";
+      if (err.status === 403) payload.errorCode = "FORBIDDEN";
+      return jsonResponse(payload, err.status);
+    }
     return jsonResponse({ success: false, error: message }, 500);
   }
 });

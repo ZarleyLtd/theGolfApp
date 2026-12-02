@@ -23,6 +23,8 @@ This document freezes the backend contract expected by the current frontend so t
   - `lookupCourseWithAi`
 - GET actions currently use `action` query param.
 - POST actions currently send `{ action, societyId, data }` from `ApiClient.post()`.
+- When a user is connected, POST bodies also carry `sessionToken` (top level, next to `action`).
+  The server reads the signed-in account from it. See [Accounts and roles](#accounts-and-roles).
 
 ## GET actions and expected payload shape
 
@@ -67,3 +69,42 @@ Minimum return expectations used by UI:
 - `Course`: `courseName`, `parIndx`, `courseURL`, `courseMaploc`, `clubName`, `courseImage`
 - `Team`: `teamId`, `teamName`, `playerIds[]`, `playerNames[]`
 - `Score`: `outingId`, `playerId`, `playerName`, `course`, `date`, `handicap`, `holes[18]`, `holePoints[18]`, totals, `timestamp`, `imagePath` (nullable Storage path), `imageMime` (nullable), `imageUrl` (nullable signed URL, present on `loadScores` / `checkExistingScore` when a photo is attached)
+
+## Accounts and roles
+
+Connect-style accounts (see `docs/SCHEMA_ACCOUNTS.md`). The UI calls the username **Nickname**; the API field is `handle`.
+All account actions are POST. Errors use the normal envelope plus HTTP 401 with `errorCode: "AUTH_REQUIRED"`
+(not connected or session gone) or 403 with `errorCode: "FORBIDDEN"` (connected but not allowed).
+
+Account summary (`account`): `{ id, handle, isAdmin, societies: [{ societyId, societyName, playerId, playerName, role: "player"|"captain" }] }`.
+
+| Action | Who | data | Returns |
+|---|---|---|---|
+| `previewInvite` | anyone | `{ inviteCode }` | `{ invite: { societyId, societyName, playerId, playerName, role, makeAdmin } }` |
+| `registerAccount` | anyone | `{ inviteCode, handle, password }` | `{ sessionToken, account }` |
+| `connectAccount` | anyone | `{ handle, password }` | `{ sessionToken, account }` |
+| `whoAmI` | connected | — | `{ account }` (also extends the session) |
+| `signOut` | connected | — | `{}` |
+| `resetPassword` | anyone | `{ handle, resetCode, newPassword }` | `{}` (revokes all sessions) |
+| `redeemInvite` | connected | `{ inviteCode }` | `{ account }` (adds the invite's society link and/or admin rights) |
+| `issueInvite` | captain / admin | invite: `{ purpose: "invite", playerId, role }` (role `captain` needs admin); admin invite: `{ purpose: "invite", makeAdmin: true }` (admin); reset: `{ purpose: "reset", accountId }` (captain for non-admin accounts in their society, or admin) | `{ code, purpose, expiresAt, ... }`. The code is only returned here. |
+| `revokeInvite` | captain / admin | `{ inviteId }` | `{}` |
+| `listSocietyAccounts` | captain / admin | — (uses `societyId`) | `{ players: [{ playerId, playerName, account }], invites: [...] }` |
+| `unlinkAccount` | captain / admin | `{ accountId }` (unlinking a captain needs admin) | `{}` |
+| `setSocietyRole` | admin | `{ accountId, role }` | `{ role }` |
+| `listAccounts` | admin | — | `{ accounts: [...], adminInvites: [...] }` |
+| `setAccountAdmin` | admin | `{ accountId, isAdmin }` | `{ isAdmin }` |
+| `setAccountDisabled` | admin | `{ accountId, disabled }` | `{ disabled }` (disabling revokes sessions) |
+
+Invite codes last 30 days; reset codes last 24 hours. Issuing a new invite for a player retires that player's older pending invite.
+
+### Role checks on existing POST actions
+
+These are enforced only when the function secret `GOLFAPP_ENFORCE_ROLES=1` is set.
+
+- **Captain of the target society, or admin:** `updateSociety` (target = `data.societyId`), `savePlayer`, `updatePlayer`,
+  `deletePlayer`, `saveOuting`, `updateOuting`, `deleteOuting`, `saveOutingTeam`, `saveHandicapRules`,
+  `saveHandicapAdjustment`, `applyOutingAdjustments`, `mergeScores`, `importHistoricalAdjustments`, `generateOutingReport`.
+- **Admin:** `createSociety`, `deleteSociety`, `saveCourse`, `updateCourse`, `deleteCourse`, `lookupCourseWithAi`, `saveAppSettings`.
+- **Open to everyone (unchanged):** all GET actions, and score entry (`saveScore`, `deleteScore`, `uploadScoreImage`,
+  `removeScoreImage`, `analyzeScorecardImage`, `checkExistingScore`, `loadScores`). BGS depends on these.

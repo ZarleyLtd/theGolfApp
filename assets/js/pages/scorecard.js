@@ -104,12 +104,18 @@ const ScorecardPage = {
     this.setupEventListeners();
     this.setupPhotoUpload();
 
+    // Signed in: default the Name field to the account's player in this society (still editable).
+    const defaultedPlayer = this.applyDefaultPlayerFromAccount();
+    if (typeof AccountSession !== 'undefined') {
+      window.addEventListener(AccountSession.EVENT_NAME, () => this.applyDefaultPlayerFromAccount());
+    }
+
     // Focus Name field when page is first presented (desktop only)
     // On touch devices, skip auto-focus so the mobile keyboard doesn't open until the user taps the field
     requestAnimationFrame(() => {
       const playerInput = document.getElementById('player-name');
       const isTouchDevice = 'ontouchstart' in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
-      if (playerInput && !isTouchDevice) playerInput.focus();
+      if (playerInput && !isTouchDevice && !defaultedPlayer) playerInput.focus();
     });
 
     // If user came from sidescroll with partly filled data, restore it (no submit)
@@ -1857,6 +1863,25 @@ const ScorecardPage = {
    * If user navigated from the other scorecard view with partly filled data, restore it.
    * Runs on both standard and side-scroll pages when bgs_scorecard_draft is in sessionStorage. Does not submit.
    */
+  /**
+   * Fill an empty Name field with the signed-in account's player for this society
+   * (see utils/account-session.js). Returns true when it filled the field.
+   */
+  applyDefaultPlayerFromAccount: function() {
+    if (typeof AccountSession === 'undefined') return false;
+    const me = AccountSession.playerFor(AppConfig.getSocietyId());
+    const input = document.getElementById('player-name');
+    if (!me || !input || (input.value || '').trim()) return false;
+    const match = (this.playersWithHandicap || []).find(function(p) {
+      return String(p.playerId) === String(me.playerId);
+    });
+    const name = ((match && match.playerName) || me.playerName || '').trim();
+    if (!name) return false;
+    input.value = name;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  },
+
   applyDraftFromSidescroll: function() {
     let raw;
     try {

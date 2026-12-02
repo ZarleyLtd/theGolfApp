@@ -1579,6 +1579,42 @@
       .hc-review-table .hc-review-idx { font-variant-numeric: tabular-nums; white-space: nowrap; }
       .hc-review-table .hc-review-idx { color: #169179; font-weight: 600; }
       .modal-content--wide { max-width: 900px; width: 95%; }
+      /* Account chip (top right of hero) and Accounts tab */
+      .admin-account-chip {
+        position: absolute;
+        top: 1.1rem;
+        right: 0.9rem;
+        z-index: 10;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.92);
+        color: #17181e;
+        font-size: 0.85rem;
+        text-decoration: none;
+      }
+      .admin-account-chip.is-signed-in::before {
+        content: "";
+        display: inline-block;
+        width: 0.55em;
+        height: 0.55em;
+        margin-right: 0.4em;
+        border-radius: 50%;
+        background: #169179;
+      }
+      .accounts-summary { margin: 0 0 1em; color: #555; }
+      .accounts-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+      .accounts-table th, .accounts-table td { padding: 0.6em 0.75em; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+      .accounts-table th { background: #f6f7f9; font-size: 0.85em; }
+      .accounts-table small { color: #6b6e78; }
+      .accounts-actions { display: flex; flex-wrap: wrap; gap: 0.35em; justify-content: flex-end; }
+      .accounts-actions .btn { margin: 0; }
+      .accounts-badge { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #e3f4f0; color: #117463; font-size: 0.75em; }
+      .accounts-badge--admin { background: #e8eefc; color: #2b4ea8; }
+      .accounts-badge--off { background: #fdecea; color: #a12a1f; }
+      .accounts-code { margin: 0 0 1em; padding: 1em; border: 2px solid #169179; border-radius: 12px; background: #f3fbf9; }
+      .accounts-code p { margin: 0 0 0.5em; }
+      .accounts-code__value { font-family: monospace; font-size: 1.6em; letter-spacing: 0.15em; font-weight: 700; }
+      .accounts-code__message { width: 100%; box-sizing: border-box; margin-bottom: 0.5em; font-size: 0.9em; }
     </style>
   </head>
   <body class="page-template has-hero-banner">
@@ -1588,6 +1624,7 @@
           <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
         </a>
       </div>
+      <a href="#" class="js-account-chip admin-account-chip" role="button">Connect</a>
       <figure class="hero__image">
         <div class="hero__image-wrapper">
           <img src="../assets/images/golfBanner.jpg" loading="eager" alt="Golf course" />
@@ -1611,6 +1648,7 @@
             <button class="tab" data-tab="outings" onclick="switchTab('outings', event)">Outings</button>
             <button class="tab" data-tab="players" onclick="switchTab('players', event)">Players</button>
             <button class="tab" data-tab="teams" onclick="switchTab('teams', event)">Teams</button>
+            <button class="tab" data-tab="accounts" onclick="switchTab('accounts', event)">Accounts</button>
           </div>
 
           <!-- Profile Tab -->
@@ -1680,6 +1718,16 @@
             </div>
             <div id="players-container">
               <div class="loading">Loading players...</div>
+            </div>
+          </div>
+
+          <!-- Accounts Tab (society-admin-accounts.js) -->
+          <div id="accounts-tab" class="tab-content">
+            <div class="section-header">
+              <h2>Accounts &amp; invites</h2>
+            </div>
+            <div id="accounts-container">
+              <div class="loading">Loading accounts...</div>
             </div>
           </div>
 
@@ -2068,9 +2116,11 @@
     <script src="../assets/js/utils/leaderboard-shared.js"></script>
     <script src="../assets/js/utils/handicap-rules.js"></script>
     <script src="../assets/js/utils/brief-message.js"></script>
+    <script src="../assets/js/utils/account-session.js"></script>
     <script src="../assets/js/utils/ai-models.js"></script>
     <script src="../assets/js/pages/society-admin-handicap.js"></script>
     <script src="../assets/js/pages/society-admin-outing-report.js"></script>
+    <script src="../assets/js/pages/society-admin-accounts.js"></script>
     <script>
       let currentSocietyId = null;
       let societyValid = false;  // true only after getSociety returns a valid society
@@ -2132,6 +2182,15 @@
         // Ensure AppConfig has the society ID so ApiClient.get/post use it (path or query param)
         AppConfig.currentSocietyId = currentSocietyId;
 
+        // Captains of this society and admins only (the API enforces the same rule).
+        const allowed = await AccountSession.gatePage({
+          role: 'captain',
+          societyId: currentSocietyId,
+          content: '.admin-container'
+        });
+        if (!allowed) return;
+        SocietyAdminAccounts.init(currentSocietyId);
+
         // Prefer fast read for initial load; fall back to backend if fast read fails.
         try {
           const result = await ApiClient.get({
@@ -2177,6 +2236,7 @@
         if (btn) btn.classList.add('active');
         const panel = document.getElementById(tabName + '-tab');
         if (panel) panel.classList.add('active');
+        if (tabName === 'accounts' && window.SocietyAdminAccounts) SocietyAdminAccounts.load();
       }
 
       function goToProfileTab() {

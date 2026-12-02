@@ -1,0 +1,220 @@
+/* Connect-style user accounts: nav chip, dialogs, account menu, page gate (utils/account-session.js). */
+
+/* Keep Connect usable even when society links are disabled. */
+body.society-invalid .navbar__menu a.js-account-chip {
+  pointer-events: auto;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.navbar__menu a.js-account-chip.is-signed-in::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: #169179;
+  vertical-align: 0.1em;
+}
+
+.account-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(23, 24, 30, 0.55);
+}
+
+.account-dialog__card {
+  width: min(24rem, 100%);
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 1.25rem 1.35rem 1.1rem;
+  border-radius: 12px;
+  background: var(--page-bg, #fff);
+  color: var(--text-color, #17181e);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  text-align: left;
+}
+
+.account-dialog__title {
+  margin: 0 0 0.9rem;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--headings-color, inherit);
+}
+
+.account-dialog__label {
+  display: block;
+  margin: 0 0 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.account-dialog__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.3rem;
+  padding: 0.45em 0.6em;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 6px;
+  background: var(--page-bg, #fff);
+  color: var(--text-color, #17181e);
+  font-size: 1.05em;
+  font-weight: 400;
+}
+
+.account-dialog__hint,
+.account-dialog__invite {
+  margin: -0.4rem 0 0.8rem;
+  font-size: 0.82rem;
+  color: #5b5d66;
+}
+
+.account-dialog__invite:empty {
+  display: none;
+}
+
+.account-dialog__body > .account-dialog__hint:first-child {
+  margin-top: 0;
+}
+
+.account-dialog__error {
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: #fdecea;
+  color: #a12a1f;
+  font-size: 0.88rem;
+}
+
+.account-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.2rem;
+}
+
+.account-dialog .account-dialog__actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 7.5rem;
+  width: 7.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.account-dialog .account-dialog__actions > .account-dialog__submit {
+  background: #169179;
+  border-color: #169179;
+  color: #fff;
+}
+
+.account-dialog .account-dialog__actions > .account-dialog__submit:hover,
+.account-dialog .account-dialog__actions > .account-dialog__submit:focus {
+  background: #117463;
+  border-color: #117463;
+}
+
+.account-dialog .account-dialog__actions > .account-dialog__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.account-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #eceef2;
+  font-size: 0.85rem;
+}
+
+.account-dialog a {
+  color: #169179;
+}
+
+/* Account menu */
+.account-menu__heading {
+  margin: 0.4rem 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6e78;
+}
+
+.account-menu__list,
+.account-menu__actions {
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+}
+
+.account-menu__society {
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #eceef2;
+}
+
+.account-menu__society small {
+  color: #6b6e78;
+  font-size: 0.8rem;
+}
+
+.account-menu__society.is-current span {
+  font-weight: 600;
+}
+
+.account-menu__actions li {
+  padding: 0.35rem 0;
+}
+
+/* Page gate for admin/captain-only pages */
+.account-gate {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.account-gate h2 {
+  margin-top: 0;
+}
+
+.account-gate__btn {
+  padding: 0.6rem 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: #169179;
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* Sit above the dialog; BriefMessage uses position:fixed on body. */
+body:has(.account-dialog) .brief-message {
+  --brief-msg-z-index: 10050;
+  z-index: 10050;
+}
