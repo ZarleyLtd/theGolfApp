@@ -98,7 +98,7 @@ Account summary (`account`): `{ id, handle, isAdmin, societies: [{ societyId, so
 | `setAccountDisabled` | admin | `{ accountId, disabled }` | `{ disabled }` (disabling revokes sessions) |
 
 In the UI, invites are only issued from **Edit Player** in `admin/society-admin.html` (player role). Captains are made with
-*Make captain*, admins with *Make admin* on `admin/accounts.html`. The API still accepts captain and admin invites (used for bootstrapping).
+*Make captain* and admins with *Make admin*, both in the account dialog on `admin/accounts.html`. The API still accepts captain and admin invites (used for bootstrapping).
 Invite codes last 30 days; reset codes last 24 hours. Issuing a new invite for a player retires that player's older pending invite.
 
 ### Role checks on existing POST actions

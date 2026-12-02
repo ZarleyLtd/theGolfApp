@@ -1,9 +1,13 @@
 /**
- * Page module for admin/accounts.html (admins only): every account with its society links,
- * Link to player (any society, including your own account) / Unlink, admin rights,
- * disable/enable and password reset codes. Invites are only issued from Edit Player
- * (admin/society-admin.html); unused admin invites can still be revoked here.
- * The username is shown as "Nickname".
+ * Page module for admin/accounts.html (admins only).
+ *
+ * List: every account, the connected admin first, then by nickname. Each card shows the linked player
+ * (one society), "Multiple Societies" (more than one) or "No society". Clicking a card opens a dialog with
+ * the registration date, the linked societies and players (role and Unlink per link), Link to player,
+ * Reset code, Make/Remove admin and Disable/Enable.
+ *
+ * Invites are only issued from Edit Player (admin/society-admin.html); unused admin invites can still be
+ * revoked here. The username is shown as "Nickname".
  */
 (function (global) {
   'use strict';
@@ -26,6 +30,10 @@
     return document.getElementById(id);
   }
 
+  function myId() {
+    return ((global.AccountSession && AccountSession.account()) || {}).id || '';
+  }
+
   function showAlert(type, message) {
     var box = $('alertContainer');
     if (!box) return;
@@ -37,12 +45,8 @@
     if (global.BriefMessage) global.BriefMessage.show(text, anchor, { durationMs: 1400 });
   }
 
-  function post(action, data) {
-    return ApiClient.post(action, data || {});
-  }
-
   function load() {
-    return post('listAccounts', {})
+    return ApiClient.post('listAccounts', {})
       .then(function (res) {
         state.accounts = res.accounts || [];
         state.adminInvites = res.adminInvites || [];
@@ -53,26 +57,22 @@
       });
   }
 
-  function siteLink() {
-    try {
-      return new URL('../index.html', global.location.href).href;
-    } catch (e) {
-      return '';
-    }
+  function accountById(id) {
+    return state.accounts.filter(function (a) { return a.id === id; })[0] || null;
   }
 
-  function showCode(res, title) {
-    var message = res.purpose === 'reset'
-      ? 'Your theGolfApp password reset code is ' + res.code + ' (nickname: ' + res.handle + '). Open ' + siteLink() +
-        ', tap Connect → Forgot password, and enter it within 24 hours.'
-      : 'Your theGolfApp admin invite code is ' + res.code + '. Open ' + siteLink() +
-        ', tap Connect → Register (or, if you already have an account, tap your nickname → Add a society).';
-    $('codeBox').innerHTML =
-      '<div class="accounts-code"><p><strong>' + esc(title) + '</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
-      '<p class="accounts-code__value">' + esc(res.code) + '</p>' +
-      '<textarea readonly rows="3" class="accounts-code__message">' + esc(message) + '</textarea>' +
-      '<button type="button" class="btn" data-act="copy">Copy message</button></div>';
-    $('codeBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  /** If the change was to the signed-in admin's own account, re-read the session summary. */
+  function refreshSelfIf(accountId) {
+    return accountId === myId() ? AccountSession.refresh() : Promise.resolve();
+  }
+
+  /* ---------- list ---------- */
+
+  function summaryLine(a) {
+    var socs = a.societies || [];
+    if (!socs.length) return 'No society';
+    if (socs.length > 1) return 'Multiple Societies';
+    return socs[0].playerName || socs[0].playerId;
   }
 
   function matches(a) {
@@ -82,71 +82,156 @@
     return hay.join(' ').toLowerCase().indexOf(f) !== -1;
   }
 
+  function sortedAccounts() {
+    var me = myId();
+    return state.accounts.slice().sort(function (a, b) {
+      if (a.id === me) return -1;
+      if (b.id === me) return 1;
+      return a.handle.localeCompare(b.handle);
+    });
+  }
+
   function render() {
-    var me = (global.AccountSession && AccountSession.account()) || {};
     var inv = state.adminInvites;
     $('adminInvites').innerHTML = inv.length
-      ? '<p><small>' + inv.length + ' unused admin invite' + (inv.length === 1 ? '' : 's') + ':</small></p><ul>' +
+      ? '<p><small>' + inv.length + ' unused admin invite' + (inv.length === 1 ? '' : 's') + ':</small></p><ul class="accounts-invites">' +
         inv.map(function (i) {
           return '<li>Issued ' + esc(fmtDate(i.createdAt)) + ', expires ' + esc(fmtDate(i.expiresAt)) +
             ' <button type="button" class="btn btn-secondary" data-act="revoke" data-invite="' + esc(i.id) + '">Revoke</button></li>';
         }).join('') + '</ul>'
       : '';
 
-    var list = state.accounts.filter(matches);
     if (!state.accounts.length) {
       $('accountsContainer').innerHTML = '<div class="empty-state">No accounts yet.</div>';
       return;
     }
-    var html = '<table class="accounts-table"><thead><tr><th>Nickname</th><th>Societies</th><th>Last seen</th><th></th></tr></thead><tbody>';
+    var me = myId();
+    var list = sortedAccounts().filter(matches);
+    if (!list.length) {
+      $('accountsContainer').innerHTML = '<div class="empty-state">No accounts match.</div>';
+      return;
+    }
+    var html = '<div class="accounts-grid">';
     list.forEach(function (a) {
-      var self = a.id === me.id;
-      var socs = (a.societies || []).map(function (m) {
-        return '<li>' + esc(m.societyName) + ' — ' + esc(m.playerName || m.playerId) +
-          (m.role === 'captain' ? ' <span class="accounts-badge">Captain</span>' : '') +
-          ' <button type="button" class="btn-link-small" data-act="unlink" data-account="' + esc(a.id) +
-          '" data-society="' + esc(m.societyId) + '" data-label="' + esc(a.handle + ' from ' + m.playerName + ' (' + m.societyName + ')') + '">Unlink</button></li>';
-      }).join('');
-      var actions =
-        '<button type="button" class="btn" data-act="link" data-account="' + esc(a.id) + '">Link to player</button>' +
-        '<button type="button" class="btn btn-secondary" data-act="reset" data-account="' + esc(a.id) + '" data-handle="' + esc(a.handle) + '">Reset code</button>';
-      if (!self) {
-        actions += a.isAdmin
-          ? '<button type="button" class="btn btn-secondary" data-act="admin" data-value="false" data-account="' + esc(a.id) + '">Remove admin</button>'
-          : '<button type="button" class="btn btn-secondary" data-act="admin" data-value="true" data-account="' + esc(a.id) + '">Make admin</button>';
-        actions += a.disabled
-          ? '<button type="button" class="btn" data-act="disable" data-value="false" data-account="' + esc(a.id) + '">Enable</button>'
-          : '<button type="button" class="btn btn-danger" data-act="disable" data-value="true" data-account="' + esc(a.id) + '">Disable</button>';
-      }
-      html += '<tr><td><strong>' + esc(a.handle) + '</strong>' + (self ? ' <small>(you)</small>' : '') +
-        (a.isAdmin ? ' <span class="accounts-badge accounts-badge--admin">Admin</span>' : '') +
-        (a.disabled ? ' <span class="accounts-badge accounts-badge--off">Disabled</span>' : '') +
-        '<br><small>Registered ' + esc(fmtDate(a.createdAt)) + '</small></td>' +
-        '<td>' + (socs ? '<ul>' + socs + '</ul>' : '<small>No society</small>') + '</td>' +
-        '<td><small>' + esc(fmtDate(a.lastSeenAt)) + '</small></td>' +
-        '<td class="accounts-actions">' + actions + '</td></tr>';
+      var badges = (a.id === me ? '<span class="accounts-badge accounts-badge--you">You</span>' : '') +
+        (a.isAdmin ? '<span class="accounts-badge accounts-badge--admin">Admin</span>' : '') +
+        (a.disabled ? '<span class="accounts-badge accounts-badge--off">Disabled</span>' : '');
+      html += '<button type="button" class="account-card' + (a.disabled ? ' account-card--disabled' : '') +
+        '" data-open="' + esc(a.id) + '">' +
+        '<span class="account-card__main"><span class="account-card__name">' + esc(a.handle) + '</span>' +
+        '<span class="account-card__sub">' + esc(summaryLine(a)) + '</span></span>' +
+        (badges ? '<span class="account-card__badges">' + badges + '</span>' : '') +
+        '</button>';
     });
-    html += '</tbody></table>';
-    if (!list.length) html = '<div class="empty-state">No accounts match.</div>';
+    html += '</div>';
     $('accountsContainer').innerHTML = html;
   }
 
-  /** If the change was to the signed-in admin's own account, re-read the session summary. */
-  function refreshSelfIf(accountId) {
-    var me = (AccountSession.account() || {}).id;
-    return accountId === me ? AccountSession.refresh() : Promise.resolve();
+  /* ---------- account dialog ---------- */
+
+  function codeHtml(res) {
+    var link = '';
+    try { link = new URL('../index.html', global.location.href).href; } catch (e) {}
+    var message = 'Your theGolfApp password reset code is ' + res.code + ' (nickname: ' + res.handle + '). Open ' + link +
+      ', tap Connect → Forgot password, and enter it within 24 hours.';
+    return '<div class="accounts-code"><p><strong>Reset code</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
+      '<p class="accounts-code__value">' + esc(res.code) + '</p>' +
+      '<textarea readonly rows="3" class="accounts-code__message">' + esc(message) + '</textarea>' +
+      '<button type="button" class="btn" data-act="copy">Copy message</button></div>';
+  }
+
+  function openAccount(id, extraHtml) {
+    var a = accountById(id);
+    if (!a) return;
+    var self = a.id === myId();
+    var socs = (a.societies || []).slice().sort(function (x, y) { return x.societyName.localeCompare(y.societyName); });
+    var rows = socs.map(function (m) {
+      return '<li class="account-detail__soc">' +
+        '<span class="account-detail__soc-name"><strong>' + esc(m.societyName) + '</strong><br>' +
+        esc(m.playerName || m.playerId) + (m.role === 'captain' ? ' <span class="accounts-badge">Captain</span>' : '') + '</span>' +
+        '<span class="account-detail__soc-actions">' +
+        '<button type="button" class="account-mini-btn" data-act="role" data-society="' + esc(m.societyId) + '" data-role="' +
+        (m.role === 'captain' ? 'player">Make player' : 'captain">Make captain') + '</button>' +
+        '<button type="button" class="account-mini-btn account-mini-btn--danger" data-act="unlink" data-society="' + esc(m.societyId) + '">Unlink</button>' +
+        '</span></li>';
+    }).join('');
+    var body =
+      '<p class="account-detail__meta">Registered ' + esc(fmtDate(a.createdAt)) +
+      (a.lastSeenAt ? ' · Last seen ' + esc(fmtDate(a.lastSeenAt)) : '') +
+      (a.isAdmin ? ' <span class="accounts-badge accounts-badge--admin">Admin</span>' : '') +
+      (a.disabled ? ' <span class="accounts-badge accounts-badge--off">Disabled</span>' : '') + '</p>' +
+      '<p class="account-menu__heading">Linked societies</p>' +
+      (rows ? '<ul class="account-detail__socs">' + rows + '</ul>' : '<p class="account-dialog__hint">Not linked to any society.</p>') +
+      '<div class="account-detail__actions">' +
+      '<button type="button" class="account-mini-btn account-mini-btn--primary" data-act="link">Link to player</button>' +
+      '<button type="button" class="account-mini-btn" data-act="reset">Reset code</button>' +
+      (self ? '' :
+        '<button type="button" class="account-mini-btn" data-act="admin" data-value="' + (a.isAdmin ? 'false">Remove admin' : 'true">Make admin') + '</button>' +
+        '<button type="button" class="account-mini-btn' + (a.disabled ? '' : ' account-mini-btn--danger') + '" data-act="disable" data-value="' +
+        (a.disabled ? 'false">Enable' : 'true">Disable') + '</button>') +
+      '</div>' +
+      '<div class="account-detail__out">' + (extraHtml || '') + '</div>';
+    var form = AccountSession.openDialog({ title: a.handle + (self ? ' (you)' : ''), body: body, className: 'account-detail' });
+    form.addEventListener('click', function (e) { onDialogClick(e, a, form); });
+  }
+
+  function onDialogClick(e, a, form) {
+    var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    var out = form.querySelector('.account-detail__out');
+    var reopen = function () {
+      return refreshSelfIf(a.id).then(load).then(function () { openAccount(a.id); });
+    };
+    var run = null;
+    if (act === 'copy') {
+      var ta = form.querySelector('.accounts-code__message');
+      if (ta && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ta.value).then(function () { flash('Copied', btn); }, function () { ta.select(); });
+      } else if (ta) {
+        ta.select();
+      }
+      return;
+    }
+    if (act === 'unlink') {
+      // Two-step: the first click asks, the second unlinks.
+      if (btn.getAttribute('data-armed') !== '1') {
+        btn.setAttribute('data-armed', '1');
+        btn.textContent = 'Confirm unlink';
+        return;
+      }
+      run = ApiClient.post('unlinkAccount', { accountId: a.id }, btn.getAttribute('data-society')).then(reopen);
+    } else if (act === 'role') {
+      run = ApiClient.post('setSocietyRole', { accountId: a.id, role: btn.getAttribute('data-role') }, btn.getAttribute('data-society'))
+        .then(reopen);
+    } else if (act === 'reset') {
+      run = ApiClient.post('issueInvite', { purpose: 'reset', accountId: a.id }).then(function (res) {
+        out.innerHTML = codeHtml(res);
+      });
+    } else if (act === 'admin') {
+      run = ApiClient.post('setAccountAdmin', { accountId: a.id, isAdmin: btn.getAttribute('data-value') === 'true' }).then(reopen);
+    } else if (act === 'disable') {
+      run = ApiClient.post('setAccountDisabled', { accountId: a.id, disabled: btn.getAttribute('data-value') === 'true' }).then(reopen);
+    } else if (act === 'link') {
+      openLinkPicker(a);
+      return;
+    }
+    if (!run) return;
+    btn.disabled = true;
+    run.catch(function (err) {
+      out.innerHTML = '<p class="account-dialog__error">' + esc(err.message || 'Something went wrong') + '</p>';
+    }).then(function () { btn.disabled = false; });
   }
 
   /** Society, then an unlinked player in it; links the account to that player (linkAccount). */
   function openLinkPicker(acc) {
-    if (!acc) return Promise.resolve();
     var inSociety = {};
     (acc.societies || []).forEach(function (m) { inSociety[m.societyId] = true; });
-    return ApiClient.get({ action: 'getAllSocieties' }).then(function (res) {
+    ApiClient.get({ action: 'getAllSocieties' }).then(function (res) {
       var socs = (res.societies || []).filter(function (s) { return !inSociety[String(s.societyId).toLowerCase()]; });
       socs.sort(function (a, b) { return String(a.societyName).localeCompare(String(b.societyName)); });
       if (!socs.length) {
-        showAlert('error', acc.handle + ' is already linked in every society.');
+        openAccount(acc.id, '<p class="account-dialog__error">' + esc(acc.handle) + ' is already linked in every society.</p>');
         return;
       }
       var form = AccountSession.openDialog({
@@ -168,13 +253,13 @@
           var pid = f.elements.playerId.value;
           if (!sid || !pid) return Promise.reject(new Error('Choose a society and a player.'));
           return ApiClient.post('linkAccount', { accountId: acc.id, playerId: pid, role: f.elements.role.value }, sid)
-            .then(function (r) {
-              AccountSession.closeDialog();
-              showAlert('success', 'Linked ' + r.handle + ' to ' + r.playerName + '.');
-              return refreshSelfIf(acc.id).then(load);
-            });
+            .then(function () { return refreshSelfIf(acc.id); })
+            .then(load)
+            .then(function () { openAccount(acc.id); });
         }
       });
+      // Cancel goes back to the account dialog.
+      form.querySelector('.account-dialog__cancel').addEventListener('click', function () { openAccount(acc.id); });
       var socSel = form.elements.societyId;
       var playerSel = form.elements.playerId;
       socSel.addEventListener('change', function () {
@@ -195,73 +280,29 @@
           playerSel.innerHTML = '<option value="">' + esc(err.message) + '</option>';
         });
       });
-    });
+    }).catch(function (err) { showAlert('error', err.message); });
   }
 
-  function onClick(e) {
-    var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+  /* ---------- page ---------- */
+
+  function onPageClick(e) {
+    var card = e.target.closest ? e.target.closest('[data-open]') : null;
+    if (card) {
+      openAccount(card.getAttribute('data-open'));
+      return;
+    }
+    var btn = e.target.closest ? e.target.closest('[data-act="revoke"]') : null;
     if (!btn) return;
-    var act = btn.getAttribute('data-act');
-    var run = null;
-    if (act === 'copy') {
-      var ta = document.querySelector('.accounts-code__message');
-      if (!ta) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(ta.value).then(function () { flash('Copied', btn); }, function () { ta.select(); });
-      } else {
-        ta.select();
-      }
-      return;
-    }
-    var id = btn.getAttribute('data-account');
-    var value = btn.getAttribute('data-value') === 'true';
-    if (act === 'reset') {
-      run = post('issueInvite', { purpose: 'reset', accountId: id }).then(function (res) {
-        showCode(res, 'Reset code for ' + btn.getAttribute('data-handle'));
-      });
-    } else if (act === 'admin') {
-      run = post('setAccountAdmin', { accountId: id, isAdmin: value }).then(function () {
-        flash(value ? 'Now an admin' : 'Admin removed', btn);
-        return load();
-      });
-    } else if (act === 'disable') {
-      run = post('setAccountDisabled', { accountId: id, disabled: value }).then(function () {
-        flash(value ? 'Disabled' : 'Enabled', btn);
-        return load();
-      });
-    } else if (act === 'link') {
-      run = openLinkPicker(state.accounts.filter(function (x) { return x.id === id; })[0]);
-    } else if (act === 'unlink') {
-      var sid = btn.getAttribute('data-society');
-      AccountSession.openDialog({
-        title: 'Unlink account',
-        body: '<p>Unlink ' + esc(btn.getAttribute('data-label')) + '? The account stays; only this society link is removed.</p>',
-        submitLabel: 'Unlink',
-        onSubmit: function () {
-          return ApiClient.post('unlinkAccount', { accountId: id }, sid).then(function () {
-            AccountSession.closeDialog();
-            showAlert('success', 'Unlinked.');
-            return refreshSelfIf(id).then(load);
-          });
-        }
-      });
-      return;
-    } else if (act === 'revoke') {
-      run = post('revokeInvite', { inviteId: btn.getAttribute('data-invite') }).then(function () {
-        flash('Revoked', btn);
-        return load();
-      });
-    }
-    if (!run) return;
     btn.disabled = true;
-    run.catch(function (err) { showAlert('error', err.message || 'Something went wrong'); })
-      .then(function () { btn.disabled = false; });
+    ApiClient.post('revokeInvite', { inviteId: btn.getAttribute('data-invite') })
+      .then(function () { flash('Revoked', btn); return load(); })
+      .catch(function (err) { showAlert('error', err.message); btn.disabled = false; });
   }
 
   function init() {
     AccountSession.gatePage({ role: 'admin', content: '.admin-container' }).then(function (ok) {
       if (!ok) return;
-      document.querySelector('.admin-container').addEventListener('click', onClick);
+      document.querySelector('.admin-container').addEventListener('click', onPageClick);
       $('accountsFilter').addEventListener('input', function (e) {
         state.filter = String(e.target.value || '').trim().toLowerCase();
         render();
