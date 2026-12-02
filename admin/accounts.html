@@ -78,6 +78,16 @@
       .accounts-table th { background: #f6f7f9; font-size: 0.85em; }
       .accounts-table small { color: #6b6e78; }
       .accounts-table ul { margin: 0; padding: 0; list-style: none; }
+      .accounts-table li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin-bottom: 0.25em; }
+      .btn-link-small {
+        padding: 0.05em 0.6em;
+        border: 1px solid #c0392b;
+        border-radius: 999px;
+        background: #fff;
+        color: #c0392b;
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
       .accounts-actions { display: flex; flex-wrap: wrap; gap: 0.35em; justify-content: flex-end; }
       .accounts-badge { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #e3f4f0; color: #117463; font-size: 0.75em; }
       .accounts-badge--admin { background: #e8eefc; color: #2b4ea8; }
@@ -134,17 +144,13 @@
             <div id="codeBox"></div>
 
             <section class="accounts-section">
-              <h2>Admin invites</h2>
-              <p>
-                An admin invite gives full access to every society, plus Societies, Courses, Settings and this page.
-                Player and captain invites are issued per society from <strong>Manage society → Accounts</strong>.
-              </p>
-              <button type="button" class="btn" id="adminInviteBtn">New admin invite</button>
-              <div id="adminInvites"></div>
-            </section>
-
-            <section class="accounts-section">
               <h2>All accounts</h2>
+              <p>
+                Invites are issued from <strong>Edit Player</strong> in each society's Manage society page.
+                To add an admin, invite them as a player there, then use <strong>Make admin</strong> below.
+                <strong>Link to player</strong> attaches an account (including your own) to a player in any society.
+              </p>
+              <div id="adminInvites"></div>
               <input type="search" id="accountsFilter" class="accounts-filter" placeholder="Filter by nickname, player or society" aria-label="Filter accounts" />
               <div id="accountsContainer"><div class="empty-state">Loading accounts...</div></div>
             </section>

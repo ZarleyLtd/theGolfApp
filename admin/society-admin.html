@@ -1602,6 +1602,39 @@
         background: #169179;
       }
       .accounts-summary { margin: 0 0 1em; color: #555; }
+      /* Edit Player: account controls beside the Player Name label */
+      .player-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-bottom: 0.35em; }
+      .player-account-row > label { margin: 0; }
+      .player-account-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
+      .player-account-controls[hidden] { display: none; }
+      .player-account-btn {
+        padding: 0.2em 0.8em;
+        border: 1px solid #169179;
+        border-radius: 999px;
+        background: #fff;
+        color: #169179;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        cursor: pointer;
+      }
+      .player-account-btn:hover, .player-account-btn:focus { background: #f3fbf9; border-color: #169179; color: #117463; }
+      .player-account-btn--primary,
+      .player-account-btn--primary:hover,
+      .player-account-btn--primary:focus { background: #169179; border-color: #169179; color: #fff; }
+      .player-account-btn--primary:hover { background: #117463; }
+      .player-account-btn:disabled { opacity: 0.6; cursor: wait; }
+      .player-account-nick { font-weight: 600; font-size: 0.9rem; }
+      .player-account-nick::before {
+        content: "";
+        display: inline-block;
+        width: 0.55em;
+        height: 0.55em;
+        margin-right: 0.35em;
+        border-radius: 50%;
+        background: #169179;
+      }
+      .player-account-muted { color: #6b6e78; font-size: 0.8rem; }
+      #playerAccountCode .accounts-code { margin: 0.6em 0 0; }
       .accounts-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
       .accounts-table th, .accounts-table td { padding: 0.6em 0.75em; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
       .accounts-table th { background: #f6f7f9; font-size: 0.85em; }
@@ -1761,13 +1794,18 @@
         </div>
         <form id="playerForm" onsubmit="savePlayer(event)">
           <div class="form-group">
-            <label for="playerName">Player Name *</label>
+            <div class="player-account-row">
+              <label for="playerName">Player Name *</label>
+              <!-- Link / Unlink / Invite and linked nickname (society-admin-accounts.js) -->
+              <span id="playerAccountControls" class="player-account-controls" hidden></span>
+            </div>
             <div class="player-modal-name-type-row">
               <input type="text" id="playerName" class="player-modal-name-input" required placeholder="e.g., John Doe">
               <button type="button" class="player-type-toggle player-type-toggle--member" id="playerMemberVisitorToggle" data-visitor="false" onclick="togglePlayerMemberVisitor(event)" aria-pressed="false" aria-label="Member. Tap to set as visitor.">
                 <span id="playerTypeToggleText">Member</span>
               </button>
             </div>
+            <div id="playerAccountCode"></div>
           </div>
           <div class="form-group form-group-player-hcap-type">
             <div class="player-modal-hcap-row">
@@ -2468,6 +2506,7 @@
         setPlayerTypeToggle(false);
         if (window.SocietyAdminHandicap) SocietyAdminHandicap.initPlayerHandicapFields(null);
         document.getElementById('playerDeleteBtnWrap').style.display = 'none';
+        if (window.SocietyAdminAccounts) SocietyAdminAccounts.showForPlayer('');
         document.getElementById('playerModal').style.display = 'block';
       }
 
@@ -2494,6 +2533,7 @@
         setPlayerIndexBaseline(getPlayerHandicapIndexValue());
         clearPlayerIndexReasonUI();
         document.getElementById('playerDeleteBtnWrap').style.display = 'inline-block';
+        if (window.SocietyAdminAccounts) SocietyAdminAccounts.showForPlayer(player.playerId);
         document.getElementById('playerModal').style.display = 'block';
       }
 

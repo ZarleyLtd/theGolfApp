@@ -796,6 +796,7 @@ async function dispatchAccountPost(ctx: ApiContext) {
     case "listSocietyAccounts": return await Accounts.listSocietyAccounts(sb, a, societyId);
     case "unlinkAccount": return await Accounts.unlinkAccount(sb, a, societyId, data);
     case "setSocietyRole": return await Accounts.setSocietyRole(sb, a, societyId, data);
+    case "linkAccount": return await Accounts.linkAccount(sb, a, societyId, data);
     case "listAccounts": return await Accounts.listAccounts(sb, a);
     case "setAccountAdmin": return await Accounts.setAccountAdmin(sb, a, data);
     case "setAccountDisabled": return await Accounts.setAccountDisabled(sb, a, data);

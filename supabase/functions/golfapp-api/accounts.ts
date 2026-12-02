@@ -667,6 +667,52 @@ export async function unlinkAccount(sb: Sb, actor: Actor | null, societyIdCtx: s
   return { success: true };
 }
 
+/** Admin links an existing account (their own or anyone's) to a player in any society. */
+export async function linkAccount(sb: Sb, actor: Actor | null, societyIdCtx: string, data: Data) {
+  requireAdmin(actor);
+  const accountId = str(data.accountId);
+  const societyId = (str(data.societyId) || societyIdCtx).toLowerCase();
+  const playerId = str(data.playerId);
+  const role = str(data.role) === "captain" ? "captain" : "player";
+  if (!societyId || !playerId) throw new ApiError("Choose the society and player to link.");
+  const account = await getAccount(sb, accountId);
+  const { data: players, error: pErr } = await sb
+    .from("players")
+    .select("player_name")
+    .eq("society_id", societyId)
+    .eq("player_id", playerId)
+    .limit(1);
+  check(pErr);
+  if (!players?.[0]) throw new ApiError("Player not found in this society", 404);
+  const existing = await getMembership(sb, accountId, societyId);
+  if (existing) {
+    if (existing.player_id === playerId) return { success: true, alreadyLinked: true };
+    throw new ApiError(`${account.handle} is already linked to another player in this society. Unlink that first.`);
+  }
+  if (await playerIsLinked(sb, societyId, playerId)) {
+    throw new ApiError("That player is already linked to another account. Unlink it first.");
+  }
+  const { error } = await sb.from("account_societies").insert({
+    account_id: accountId,
+    society_id: societyId,
+    player_id: playerId,
+    role,
+  });
+  if (error) {
+    if (error.code === "23505") throw new ApiError("That player or account is already linked in this society.");
+    throw new Error(error.message);
+  }
+  // Any pending invite for this player is no longer needed.
+  await sb
+    .from("invites")
+    .update({ used_at: new Date().toISOString() })
+    .eq("purpose", "invite")
+    .eq("society_id", societyId)
+    .eq("player_id", playerId)
+    .is("used_at", null);
+  return { success: true, handle: account.handle, playerName: String(players[0].player_name || ""), role };
+}
+
 export async function setSocietyRole(sb: Sb, actor: Actor | null, societyIdCtx: string, data: Data) {
   requireAdmin(actor);
   const accountId = str(data.accountId);
