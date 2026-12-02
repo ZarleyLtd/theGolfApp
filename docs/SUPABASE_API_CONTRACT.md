@@ -92,10 +92,13 @@ Account summary (`account`): `{ id, handle, isAdmin, societies: [{ societyId, so
 | `listSocietyAccounts` | captain / admin | — (uses `societyId`) | `{ players: [{ playerId, playerName, account }], invites: [...] }` |
 | `unlinkAccount` | captain / admin | `{ accountId }` (unlinking a captain needs admin) | `{}` |
 | `setSocietyRole` | admin | `{ accountId, role }` | `{ role }` |
+| `linkAccount` | admin | `{ accountId, playerId, role? }` (society = `societyId`) | `{ handle, playerName, role }`. Links any existing account (including the admin's own) to an unlinked player; retires that player's pending invite. |
 | `listAccounts` | admin | — | `{ accounts: [...], adminInvites: [...] }` |
 | `setAccountAdmin` | admin | `{ accountId, isAdmin }` | `{ isAdmin }` |
 | `setAccountDisabled` | admin | `{ accountId, disabled }` | `{ disabled }` (disabling revokes sessions) |
 
+In the UI, invites are only issued from **Edit Player** in `admin/society-admin.html` (player role). Captains are made with
+*Make captain*, admins with *Make admin* on `admin/accounts.html`. The API still accepts captain and admin invites (used for bootstrapping).
 Invite codes last 30 days; reset codes last 24 hours. Issuing a new invite for a player retires that player's older pending invite.
 
 ### Role checks on existing POST actions

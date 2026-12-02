@@ -157,6 +157,15 @@
     return readyPromise;
   }
 
+  /** Re-read the account from the server now (e.g. after its society links changed). */
+  function refresh() {
+    readyPromise = null;
+    try {
+      global.sessionStorage.removeItem(CHECKED_KEY);
+    } catch (e) {}
+    return ready();
+  }
+
   function signOut() {
     var t = token();
     clearLocal();
@@ -567,12 +576,17 @@
     membership: membership,
     playerFor: playerFor,
     ready: ready,
+    refresh: refresh,
     expire: expire,
     signOut: signOut,
     gatePage: gatePage,
     openConnect: openConnect,
     openRegister: openRegister,
-    openAccountMenu: openAccountMenu
+    openAccountMenu: openAccountMenu,
+    /** Shared modal card for page modules: { title, body, submitLabel, onSubmit(form) -> Promise }. */
+    openDialog: openDialog,
+    closeDialog: closeDialog,
+    escapeHtml: esc
   };
 
   if (document.readyState === 'loading') {

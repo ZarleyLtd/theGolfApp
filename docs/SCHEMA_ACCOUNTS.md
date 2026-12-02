@@ -32,5 +32,7 @@ RLS is enabled with no policies, so only the Edge Function (service role) can re
    `insert into thegolfapp.invites (purpose, code_hash, make_admin, expires_at, label)
     values ('invite', encode(sha256(convert_to('<CODE>', 'UTF8')), 'hex'), true, now() + interval '7 days', 'bootstrap');`
    (codes are upper-case, no spaces).
-3. The admin issues captain invites from each society's Accounts tab (or promotes registered players with *Make captain*).
+3. Invites are issued from **Edit Player** (Link / Unlink / Invite beside the Player Name label). Admins can also
+   **Link** any existing account, including their own, to a player there or from `admin/accounts.html` → *Link to player*.
+   Promote captains with *Make captain* (Accounts tab) and admins with *Make admin* (Accounts page).
 4. When captains are set up, turn the role checks on.
