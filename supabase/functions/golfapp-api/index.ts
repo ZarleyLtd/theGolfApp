@@ -1996,14 +1996,22 @@ async function checkExistingScore(
 
 async function getOutingTeams(sb: ReturnType<typeof createClient>, societyId: string, args: Record<string, unknown>) {
   const outingId = String(args.outingId || "").trim();
-  let query = sb
+  let teamsQuery = sb
     .from("teams")
-    .select("team_id, team_name, outing_id, team_members(player_id)")
+    .select("team_id, team_name, outing_id")
     .eq("society_id", societyId)
     .order("team_name");
-  if (outingId) query = query.eq("outing_id", outingId);
-  const { data, error } = await query;
+  if (outingId) teamsQuery = teamsQuery.eq("outing_id", outingId);
+  const { data: teams, error } = await teamsQuery;
   if (error) throw new Error(error.message);
+
+  let membersQuery = sb
+    .from("team_members")
+    .select("outing_id, team_id, player_id")
+    .eq("society_id", societyId);
+  if (outingId) membersQuery = membersQuery.eq("outing_id", outingId);
+  const { data: members, error: memberError } = await membersQuery;
+  if (memberError) throw new Error(memberError.message);
 
   const { data: players, error: pErr } = await sb
     .from("players")
@@ -2013,8 +2021,16 @@ async function getOutingTeams(sb: ReturnType<typeof createClient>, societyId: st
   const playerMap: Record<string, string> = {};
   (players || []).forEach((p) => (playerMap[p.player_id] = p.player_name));
 
-  const mapped = (data || []).map((row: any) => {
-    const playerIds = (row.team_members || []).map((m: any) => m.player_id);
+  const membersByTeam: Record<string, string[]> = {};
+  (members || []).forEach((member: { outing_id: string; team_id: string; player_id: string }) => {
+    const key = `${member.outing_id}|${member.team_id}`;
+    if (!membersByTeam[key]) membersByTeam[key] = [];
+    membersByTeam[key].push(member.player_id);
+  });
+
+  const mapped = (teams || []).map((row: any) => {
+    const oid = String(row.outing_id || "");
+    const playerIds = membersByTeam[`${oid}|${row.team_id}`] || [];
     return {
       teamId: row.team_id,
       teamName: row.team_name,
