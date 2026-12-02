@@ -12,7 +12,7 @@
     <title id="page-title">Leaderboard</title>
     <meta name="description" id="page-description" content="View the current leaderboard." />
     <link rel="stylesheet" href="assets/css/style.css" />
-    <link rel="stylesheet" href="assets/css/admin-mode.css" />
+    <link rel="stylesheet" href="assets/css/account.css" />
     <style>
       /* === Leaderboard layout: one breakpoint at 600px === */
       :root {
@@ -792,7 +792,7 @@
             <a href="all-results.html" target="_self">All Results</a>
           </li>
           <li>
-            <a href="#" class="js-admin-mode-toggle" role="button">Unlock Admin Mode</a>
+            <a href="#" class="js-account-chip" role="button">Connect</a>
           </li>
         </ul>
       </nav>
@@ -1130,7 +1130,7 @@
             renderLeaderboard(container, scores, latestOutings, latestCourses, latestTeamsByOuting, latestPlayers);
           }
           window.addEventListener(
-            (typeof AdminMode !== 'undefined' && AdminMode.EVENT_NAME) || 'golfapp-admin-mode-change',
+            (typeof AccountSession !== 'undefined' && AccountSession.EVENT_NAME) || 'golfapp-account-change',
             renderCurrentLeaderboard
           );
 
@@ -1357,7 +1357,7 @@
             if (ok && outings[o].blurLeaderboard) blurredOutingKeys[ok] = true;
           }
           function isOutingBlurred(oKey) {
-            if (typeof AdminMode !== 'undefined' && AdminMode.isActive()) return false;
+            if (typeof AccountSession !== 'undefined' && AccountSession.canSeeHiddenResults()) return false;
             return !!blurredOutingKeys[oKey];
           }
 
@@ -2536,7 +2536,7 @@
     <script src="assets/js/utils/nav-active.js"></script>
     <script src="assets/js/components/jp-logo.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
-    <script src="assets/js/utils/admin-mode.js"></script>
+    <script src="assets/js/utils/account-session.js"></script>
     <script src="assets/js/utils/preserve-society-param.js"></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 // Installable app service worker (Edison-style). Precaches the app shell,
 // network-first for same-origin GET, cache fallback when offline.
 // Bump CACHE whenever SHELL changes or a page gains a JS/CSS file.
-var CACHE = 'thegolfapp-shell-v1';
+var CACHE = 'thegolfapp-shell-v2';
 var SHELL = [
   './',
   './index.html',
@@ -11,13 +11,14 @@ var SHELL = [
   './outings.html',
   './scorecard-sidescroll.html',
   './scorecard.html',
+  './admin/accounts.html',
   './admin/courses.html',
   './admin/settings.html',
   './admin/societies.html',
   './admin/society-admin.html',
   './manifest.json',
   './assets/css/style.css',
-  './assets/css/admin-mode.css',
+  './assets/css/account.css',
   './assets/css/brief-message.css',
   './assets/css/jp-logo.css',
   './assets/icons/icon.svg',
@@ -40,7 +41,7 @@ var SHELL = [
   './assets/js/utils/courses-loader.js',
   './assets/js/utils/nav-active.js',
   './assets/js/utils/brief-message.js',
-  './assets/js/utils/admin-mode.js',
+  './assets/js/utils/account-session.js',
   './assets/js/utils/preserve-society-param.js',
   './assets/js/utils/image-compress.js',
   './assets/js/utils/ai-models.js',
@@ -57,6 +58,8 @@ var SHELL = [
   './assets/js/pages/admin-settings.js',
   './assets/js/pages/society-admin-handicap.js',
   './assets/js/pages/society-admin-outing-report.js',
+  './assets/js/pages/society-admin-accounts.js',
+  './assets/js/pages/admin-accounts.js',
   './assets/js/main.js'
 ];
 

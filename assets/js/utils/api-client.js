@@ -8,6 +8,8 @@
 
 // Actions that do not require societyId (master admin / cross-society)
 var MASTER_ADMIN_ACTIONS = ['createSociety', 'updateSociety', 'deleteSociety', 'getAllSocieties', 'getCourses', 'saveCourse', 'updateCourse', 'deleteCourse', 'lookupCourseWithAi', 'getAppSettings', 'saveAppSettings', 'listAiModels'];
+// Account actions (utils/account-session.js) that work without a current society
+MASTER_ADMIN_ACTIONS.push('previewInvite', 'registerAccount', 'connectAccount', 'whoAmI', 'signOut', 'resetPassword', 'redeemInvite', 'issueInvite', 'listAccounts', 'setAccountAdmin', 'setAccountDisabled');
 
 const ApiClient = {
   /**
@@ -40,6 +42,10 @@ const ApiClient = {
         societyId: currentSocietyId,
         data: data
       };
+      // Signed-in account (Connect): the server uses it for captain/admin checks
+      if (typeof AccountSession !== 'undefined' && AccountSession.token()) {
+        requestData.sessionToken = AccountSession.token();
+      }
       
       // Use form-encoded data instead of JSON to avoid CORS preflight
       // Google Apps Script Web Apps don't handle CORS preflight (OPTIONS) properly
@@ -88,6 +94,11 @@ const ApiClient = {
           const error = new Error(result.error);
           if (result.errorCode) {
             error.code = result.errorCode;
+          }
+          // Session no longer valid on the server: drop it locally so the nav shows Connect again
+          if (result.errorCode === 'AUTH_REQUIRED' && action !== 'whoAmI' &&
+              typeof AccountSession !== 'undefined' && AccountSession.token()) {
+            AccountSession.expire();
           }
           if (result.debug) {
             error.debug = result.debug;

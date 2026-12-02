@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c3b72" />
+    <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+    <link rel="manifest" href="../manifest.json" />
+    <script src="../assets/js/utils/pwa.js"></script>
+    <title>Accounts</title>
+    <meta name="description" content="User accounts: admins, captains and players across all societies." />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <style>
+      :root {
+        --admin-primary: #2dc26b;
+        --admin-primary-hover: #25a85a;
+        --admin-border: #e0e0e0;
+        --admin-bg: #fafafa;
+      }
+      .content .entry-wrapper.content__entry {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+        width: auto;
+      }
+      .admin-container {
+        max-width: 1200px;
+        margin: 2em 0;
+        padding: 2em 0.25rem;
+      }
+      .btn {
+        padding: 0.4em 0.9em;
+        min-height: 2rem;
+        background: var(--admin-primary);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        display: inline-block;
+        box-sizing: border-box;
+      }
+      .btn:hover { background: var(--admin-primary-hover); }
+      .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+      .btn-secondary { background: #555; }
+      .btn-secondary:hover { background: #444; }
+      .btn-danger { background: #c0392b; }
+      .btn-danger:hover { background: #a93226; }
+      .admin-hero-top { margin-top: 0; position: relative; }
+      .alert { padding: 0.9em 1.2em; margin: 0 0 1em 0; border-radius: 6px; }
+      .alert-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+      .alert-error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+      .empty-state {
+        text-align: center;
+        padding: 2em;
+        color: #666;
+        background: var(--admin-bg);
+        border-radius: 8px;
+        border: 1px dashed var(--admin-border);
+      }
+      .accounts-section { margin: 0 0 2em; }
+      .accounts-section h2 { margin: 0 0 0.4em; }
+      .accounts-section > p { margin: 0 0 1em; color: #555; }
+      .accounts-filter {
+        width: 100%;
+        max-width: 22rem;
+        box-sizing: border-box;
+        margin: 0 0 1em;
+        padding: 0.5em 0.7em;
+        border: 1px solid var(--admin-border);
+        border-radius: 6px;
+        font-size: 1rem;
+      }
+      .accounts-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+      .accounts-table th, .accounts-table td { padding: 0.6em 0.75em; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+      .accounts-table th { background: #f6f7f9; font-size: 0.85em; }
+      .accounts-table small { color: #6b6e78; }
+      .accounts-table ul { margin: 0; padding: 0; list-style: none; }
+      .accounts-actions { display: flex; flex-wrap: wrap; gap: 0.35em; justify-content: flex-end; }
+      .accounts-badge { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #e3f4f0; color: #117463; font-size: 0.75em; }
+      .accounts-badge--admin { background: #e8eefc; color: #2b4ea8; }
+      .accounts-badge--off { background: #fdecea; color: #a12a1f; }
+      .accounts-code { margin: 0 0 1em; padding: 1em; border: 2px solid #169179; border-radius: 12px; background: #f3fbf9; }
+      .accounts-code p { margin: 0 0 0.5em; }
+      .accounts-code__value { font-family: monospace; font-size: 1.6em; letter-spacing: 0.15em; font-weight: 700; }
+      .accounts-code__message { width: 100%; box-sizing: border-box; margin-bottom: 0.5em; font-size: 0.9em; }
+      @media (max-width: 640px) {
+        .accounts-table thead { display: none; }
+        .accounts-table td { display: block; border-bottom: 0; }
+        .accounts-table tr { display: block; border-bottom: 1px solid #eee; }
+        .accounts-actions { justify-content: flex-start; }
+      }
+    </style>
+  </head>
+  <body class="page-template has-hero-banner">
+    <header class="top js-header">
+      <span class="logo">
+        <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
+      </span>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li><a href="societies.html" target="_self">Societies</a></li>
+          <li><a href="courses.html" target="_self">Courses</a></li>
+          <li><a href="settings.html" target="_self">Settings</a></li>
+          <li><a href="accounts.html" target="_self">Accounts</a></li>
+          <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
+        </ul>
+      </nav>
+    </header>
+    <div class="hero hero--banner admin-hero-top">
+      <figure class="hero__image">
+        <div class="hero__image-wrapper">
+          <img src="../assets/images/golfBanner.jpg" loading="eager" alt="Golf course" />
+        </div>
+      </figure>
+      <header class="hero__content hero__content--overlay">
+        <div class="wrapper">
+          <h1>Accounts</h1>
+        </div>
+      </header>
+    </div>
+    <main class="page">
+      <article class="content">
+        <div class="entry-wrapper content__entry">
+          <div class="admin-container">
+            <div id="alertContainer"></div>
+            <div id="codeBox"></div>
+
+            <section class="accounts-section">
+              <h2>Admin invites</h2>
+              <p>
+                An admin invite gives full access to every society, plus Societies, Courses, Settings and this page.
+                Player and captain invites are issued per society from <strong>Manage society → Accounts</strong>.
+              </p>
+              <button type="button" class="btn" id="adminInviteBtn">New admin invite</button>
+              <div id="adminInvites"></div>
+            </section>
+
+            <section class="accounts-section">
+              <h2>All accounts</h2>
+              <input type="search" id="accountsFilter" class="accounts-filter" placeholder="Filter by nickname, player or society" aria-label="Filter accounts" />
+              <div id="accountsContainer"><div class="empty-state">Loading accounts...</div></div>
+            </section>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <script src="../assets/js/config/app-config.js"></script>
+    <script src="../assets/js/utils/api-client.js"></script>
+    <script src="../assets/js/utils/brief-message.js"></script>
+    <script src="../assets/js/utils/account-session.js"></script>
+    <script src="../assets/js/pages/admin-accounts.js"></script>
+    <script defer="defer" src="../assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
+    </script>
+  </body>
+</html>

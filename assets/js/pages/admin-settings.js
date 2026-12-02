@@ -612,6 +612,12 @@
   function init() {
     bindEvents();
     var boot = function () {
+      // Admin accounts only (the API enforces the same rule).
+      return AccountSession.gatePage({ role: 'admin', content: '.admin-container' }).then(function (ok) {
+        if (ok) initAll();
+      });
+    };
+    var initAll = function () {
       initAiModelsGroup();
       initCourseLookupStrategyGroup();
       initCourseLookupPromptGroup();
