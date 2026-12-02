@@ -123,6 +123,17 @@
     return m ? { playerId: m.playerId, playerName: m.playerName } : null;
   }
 
+  /**
+   * Short label for an account's society links (listAccounts shape): the player's name when there is
+   * one link, "Multiple Societies" for more, "No society" for none.
+   */
+  function linksLabel(societies) {
+    var socs = societies || [];
+    if (!socs.length) return 'No society';
+    if (socs.length > 1) return 'Multiple Societies';
+    return socs[0].playerName || socs[0].playerId || '';
+  }
+
   /* ---------- server calls ---------- */
 
   function post(action, data) {
@@ -578,6 +589,7 @@
     canSeeHiddenResults: canSeeHiddenResults,
     membership: membership,
     playerFor: playerFor,
+    linksLabel: linksLabel,
     ready: ready,
     refresh: refresh,
     expire: expire,

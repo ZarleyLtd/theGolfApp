@@ -212,9 +212,10 @@
         return;
       }
       var options = choices.map(function (a) {
-        var where = (a.societies || []).map(function (m) { return m.societyName; }).join(', ');
+        // Nickname, then the player's name (one society) or "Multiple Societies".
+        var socs = a.societies || [];
         return '<option value="' + esc(a.id) + '">' + esc(a.handle) + (a.id === me ? ' (you)' : '') +
-          (where ? ' — ' + esc(where) : '') + '</option>';
+          (socs.length ? ' — ' + esc(AccountSession.linksLabel(socs)) : '') + '</option>';
       }).join('');
       AccountSession.openDialog({
         title: 'Link ' + p.playerName,

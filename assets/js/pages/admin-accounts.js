@@ -68,13 +68,6 @@
 
   /* ---------- list ---------- */
 
-  function summaryLine(a) {
-    var socs = a.societies || [];
-    if (!socs.length) return 'No society';
-    if (socs.length > 1) return 'Multiple Societies';
-    return socs[0].playerName || socs[0].playerId;
-  }
-
   function matches(a) {
     var f = state.filter;
     if (!f) return true;
@@ -119,7 +112,7 @@
       html += '<button type="button" class="account-card' + (a.disabled ? ' account-card--disabled' : '') +
         '" data-open="' + esc(a.id) + '">' +
         '<span class="account-card__main"><span class="account-card__name">' + esc(a.handle) + '</span>' +
-        '<span class="account-card__sub">' + esc(summaryLine(a)) + '</span></span>' +
+        '<span class="account-card__sub">' + esc(AccountSession.linksLabel(a.societies)) + '</span></span>' +
         (badges ? '<span class="account-card__badges">' + badges + '</span>' : '') +
         '</button>';
     });
