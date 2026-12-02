@@ -8,9 +8,20 @@ const AppConfig = {
   /** sessionStorage key prefix for cached society row (stable data, cache survives navigation in same tab) */
   societyCacheKeyPrefix: 'thegolfapp_society_',
 
+  /** localStorage key for the last society that loaded successfully (used by utils/pwa.js to reopen the installed app on it) */
+  lastSocietyKey: 'thegolfapp_last_society',
+
   currentSocietyId: null,
   currentSociety: null,
-  
+
+  rememberSociety: function() {
+    try {
+      if (this.currentSocietyId && typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.lastSocietyKey, this.currentSocietyId);
+      }
+    } catch (e) {}
+  },
+
   /**
    * Parse society ID from URL path
    * Expected format: /theGolfApp/<society-id>/ or /theGolfApp/<society-id>/index.html
@@ -98,6 +109,7 @@ const AppConfig = {
         const parsed = JSON.parse(cached);
         if (parsed && parsed.societyId) {
           this.currentSociety = parsed;
+          this.rememberSociety();
           return;
         }
       }
@@ -116,6 +128,7 @@ const AppConfig = {
       }
       if (result && result.success && result.society) {
         this.currentSociety = result.society;
+        this.rememberSociety();
         try {
           if (typeof sessionStorage !== 'undefined') {
             sessionStorage.setItem(cacheKey, JSON.stringify(this.currentSociety));

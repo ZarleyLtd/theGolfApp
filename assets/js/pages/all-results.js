@@ -282,7 +282,9 @@
           par3Points += pt;
           labels.push(LS.par3StrokeToLabel(holes[idx]));
         }
-        if (hasAllPar3Scores) {
+        // Completeness (positive gross on every par 3) applies to strokes
+        // mode only. Points mode counts a missing hole as 0 points.
+        if (comps.p3UsePoints || hasAllPar3Scores) {
           par3Candidates.push({ score: sq, par3Strokes: par3Strokes, par3Points: par3Points, labels: labels });
         }
       }
@@ -488,6 +490,17 @@
 
     var outingTeamsList = [];
     var outingIdForTeam = outingKeyToOutingId[oKey];
+    if (!outingIdForTeam && LS.findOutingForScores) {
+      var outingRecForTeam = LS.findOutingForScores(
+        outings,
+        courseName,
+        outingDateStr || firstScoreDate,
+        scoreDates
+      );
+      if (outingRecForTeam && outingRecForTeam.outingId != null && outingRecForTeam.outingId !== '') {
+        outingIdForTeam = String(outingRecForTeam.outingId);
+      }
+    }
     if (outingIdForTeam && teamsByOuting[outingIdForTeam]) {
       outingTeamsList = teamsByOuting[outingIdForTeam];
     } else {
@@ -505,6 +518,8 @@
       var s = outingScores[si];
       var pkey2 = (s.playerName || '').trim().toLowerCase();
       if (pkey2) scoreByPlayer[pkey2] = s;
+      var pidkey2 = (s.playerId != null ? String(s.playerId) : '').trim().toLowerCase();
+      if (pidkey2) scoreByPlayer[pidkey2] = s;
     }
 
     var teamScores = [];
@@ -519,7 +534,7 @@
       var tier = teamRankRows[ti];
       for (var g = 0; g < tier.teams.length; g++) {
         var tm = tier.teams[g];
-        var detailHtml = LS.buildTeamHoleDetailHtml(tm.playerNames || [], scoreByPlayer, parIndexPairs, teamRule, teamN);
+        var detailHtml = LS.buildTeamHoleDetailHtml(tm.playerNames || [], scoreByPlayer, parIndexPairs, teamRule, teamN, tm.playerIds);
         var nameHtml = LS.formatTeamDisplayNameHtml(tm.teamName, tm.playerNames || []);
         var r = rowPairTeam(
           tier.label,
