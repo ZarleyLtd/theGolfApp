@@ -352,17 +352,7 @@ const ScorecardPage = {
       this.checkForExistingScore();
       return;
     }
-    const outings = this.societyOutings || [];
-    const norm = this.normalizeCourseNameForMatch(course);
-    var matching = [];
-    for (var i = 0; i < outings.length; i++) {
-      if (this.normalizeCourseNameForMatch(outings[i].courseName) === norm) {
-        matching.push(outings[i]);
-      }
-    }
-    var next = (typeof OutingTiming !== 'undefined' && OutingTiming.selectDefaultOuting)
-      ? OutingTiming.selectDefaultOuting(matching)
-      : (matching.length ? matching[matching.length - 1] : null);
+    var next = OutingTiming.outingForCourse(this.societyOutings || [], course);
     if (next) {
       var dateStr = next.date instanceof Date ? next.date.toISOString().split('T')[0] : String(next.date || '').trim();
       var timeStr = next.time instanceof Date ? (next.time.getHours().toString().padStart(2, '0') + ':' + next.time.getMinutes().toString().padStart(2, '0')) : String(next.time || '').trim();

@@ -16,6 +16,11 @@ const GroupScorePage = {
   KEEP_OUTINGS: 6,
 
   societyId: '',
+  /** All outings from getScorecardData. */
+  allOutings: [],
+  /** courseName -> { pars, indexes } for courses that have outings and a valid card. */
+  courses: {},
+  _courseName: '',
   outing: null,
   course: null,
   players: [],
@@ -57,14 +62,7 @@ const GroupScorePage = {
 
     const ready = await this.loadOutingData();
     if (!ready) return;
-
-    const saved = this.loadSavedGroup();
-    if (saved.forOuting && saved.forOuting.length) {
-      this.group = saved.forOuting;
-      await this.startScoring();
-    } else {
-      this.openSetup(this.defaultGroup(saved.last));
-    }
+    await this.enterOuting();
 
     // Phone reopened between holes: pick up scores entered elsewhere and move on if this hole is done.
     document.addEventListener('visibilitychange', () => {
@@ -74,44 +72,106 @@ const GroupScorePage = {
 
   /* ---------- data ---------- */
 
-  normCourse: function(name) {
-    return String(name || '').toLowerCase().replace(/\s+/g, '');
-  },
-
-  /** Default outing (same rule as Home and Scorecard), its course, and the player list. */
+  /**
+   * Outings, course cards and players. Courses on offer and the default course follow the
+   * Scorecard page: courses that have outings, defaulting to the default outing's course
+   * (OutingTiming.selectDefaultOuting), else the first course.
+   */
   loadOutingData: async function() {
-    const outingEl = document.getElementById('gs-outing');
     let result;
     try {
       result = await ApiClient.get({ action: 'getScorecardData' });
     } catch (err) {
       this.showNotice('Could not load the outing. Check your connection and reload the page.');
-      if (outingEl) outingEl.textContent = '';
       return false;
     }
-    const outings = (result && result.outings) || [];
-    const courses = (result && result.courses) || [];
+    this.allOutings = (result && result.outings) || [];
     this.players = ((result && result.players) || []).filter(function(p) { return p && p.playerId; });
     this.playersById = {};
     this.players.forEach((p) => { this.playersById[String(p.playerId)] = p; });
 
-    const outing = OutingTiming.selectDefaultOuting ? OutingTiming.selectDefaultOuting(outings) : null;
-    if (!outing || !outing.outingId) {
-      if (outingEl) outingEl.textContent = '';
+    const outingCourses = {};
+    this.allOutings.forEach(function(o) { outingCourses[OutingTiming.normalizeCourseName(o.courseName)] = true; });
+    this.courses = {};
+    ((result && result.courses) || []).forEach((c) => {
+      const name = String(c.courseName || '').trim();
+      const card = Stableford.parseCourse(c.parIndx);
+      if (name && card && outingCourses[OutingTiming.normalizeCourseName(name)]) this.courses[name] = card;
+    });
+    const names = Object.keys(this.courses).sort();
+    if (!names.length) {
       this.showNotice('There is no outing to score yet.');
       return false;
     }
-    const norm = this.normCourse(outing.courseName);
-    const courseRow = courses.find((c) => this.normCourse(c.courseName) === norm);
-    const course = courseRow ? Stableford.parseCourse(courseRow.parIndx) : null;
-    this.outing = outing;
-    if (outingEl) outingEl.textContent = this.outingLabel(outing);
-    if (!course) {
-      this.showNotice('The course card for ' + (outing.courseName || 'this outing') + ' is missing, so scores cannot be entered here.');
+
+    const def = OutingTiming.selectDefaultOuting(this.allOutings);
+    const defNorm = def ? OutingTiming.normalizeCourseName(def.courseName) : '';
+    const defaultName = names.find(function(n) { return OutingTiming.normalizeCourseName(n) === defNorm; }) || names[0];
+
+    const esc = AccountSession.escapeHtml;
+    const select = document.getElementById('gs-course');
+    select.innerHTML = names.map(function(n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+    select.value = defaultName;
+    document.getElementById('gs-course-row').hidden = false;
+    return this.selectCourse(defaultName);
+  },
+
+  /** Make the course current, with its outing (the default outing on that course). */
+  selectCourse: function(name) {
+    const outing = OutingTiming.outingForCourse(this.allOutings, name);
+    const dateEl = document.getElementById('gs-outing');
+    this._courseName = name;
+    if (!outing || !outing.outingId || !this.courses[name]) {
+      if (dateEl) dateEl.textContent = '';
+      this.showNotice('There is no outing on ' + name + ' to score.');
       return false;
     }
-    this.course = course;
+    this.hideNotice();
+    this.outing = outing;
+    this.course = this.courses[name];
+    if (dateEl) dateEl.textContent = this.outingLabel(outing);
     return true;
+  },
+
+  /** Course picked from the list: finish pending saves, then open that outing's group and scores. */
+  onCourseChange: async function(select) {
+    const name = select.value;
+    if (name === this._courseName) return;
+    if (Object.keys(this._unsaved).length) {
+      select.value = this._courseName;
+      this.brief('Some scores are not saved yet. Retry first.', select);
+      return;
+    }
+    select.disabled = true;
+    try {
+      await this._saveChain;
+    } catch (e) {}
+    select.disabled = false;
+    if (!this.selectCourse(name)) {
+      document.getElementById('gs-setup').hidden = true;
+      document.getElementById('gs-play').hidden = true;
+      return;
+    }
+    await this.enterOuting();
+  },
+
+  /** Current outing: its remembered group goes straight to scoring; otherwise declare the group. */
+  enterOuting: async function() {
+    this.scores = {};
+    this._unsaved = {};
+    this.group = [];
+    this.setStatus('');
+    document.getElementById('gs-complete').hidden = true;
+    const saved = this.loadSavedGroup();
+    if (saved.forOuting && saved.forOuting.length) {
+      this.group = saved.forOuting;
+      document.getElementById('gs-setup').hidden = true;
+      await this.startScoring();
+    } else {
+      this.openSetup(this.defaultGroup(saved.last));
+    }
   },
 
   outingLabel: function(outing) {
@@ -119,7 +179,7 @@ const GroupScorePage = {
     const dateText = when
       ? when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
       : String(outing.date || '');
-    return (outing.courseName || 'Outing') + (dateText ? ' · ' + dateText : '');
+    return dateText;
   },
 
   /** Latest score rows for this outing: playerId -> { holes[18], handicap }. */
@@ -662,6 +722,7 @@ const GroupScorePage = {
     document.getElementById('gs-prev').addEventListener('click', function() { self.goToHole(self.hole - 1); });
     document.getElementById('gs-next').addEventListener('click', function() { self.goToHole(self.hole + 1); });
     document.getElementById('gs-change-group').addEventListener('click', function() { self.openSetup(self.group); });
+    document.getElementById('gs-course').addEventListener('change', function(e) { self.onCourseChange(e.target); });
     document.getElementById('gs-status').addEventListener('click', function(e) {
       if (e.target.id === 'gs-retry') self.retryUnsaved();
     });
@@ -672,6 +733,11 @@ const GroupScorePage = {
     if (!el) return;
     el.textContent = text;
     el.hidden = false;
+  },
+
+  hideNotice: function() {
+    const el = document.getElementById('gs-notice');
+    if (el) el.hidden = true;
   }
 };
 
