@@ -1,7 +1,7 @@
 // Installable app service worker (Edison-style). Precaches the app shell,
 // network-first for same-origin GET, cache fallback when offline.
 // Bump CACHE whenever SHELL changes or a page gains a JS/CSS file.
-var CACHE = 'thegolfapp-shell-v2';
+var CACHE = 'thegolfapp-shell-v3';
 var SHELL = [
   './',
   './index.html',
@@ -65,7 +65,8 @@ var SHELL = [
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL);
+    // cache: 'reload' so the shell is fetched from the server, not the browser's HTTP cache.
+    return cache.addAll(SHELL.map(function (path) { return new Request(path, { cache: 'reload' }); }));
   }));
   self.skipWaiting();
 });
@@ -82,7 +83,11 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
-  event.respondWith(fetch(event.request).then(function (response) {
+  // Revalidate with the server (ETag, usually a cheap 304) instead of trusting the browser's HTTP cache.
+  // GitHub Pages sends max-age=600, so after a deploy the browser could otherwise mix a new page script
+  // with an old shared util (e.g. "AccountSession.linksLabel is not a function").
+  var fresh = new Request(event.request.url, { cache: 'no-cache', credentials: 'same-origin' });
+  event.respondWith(fetch(fresh).then(function (response) {
     var copy = response.clone();
     caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
     return response;

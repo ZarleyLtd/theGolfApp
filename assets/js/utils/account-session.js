@@ -445,8 +445,9 @@
   }
 
   function openAddSociety() {
+    var acc = account();
     var form = openDialog({
-      title: 'Add a society',
+      title: (acc && acc.societies && acc.societies.length) ? 'Add another society' : 'Add a society',
       body:
         '<p class="account-dialog__hint">Enter the invite code from that society\'s captain to link your account to your player there.</p>' +
         field('inviteCode', 'Invite code', 'text', 'off', ' maxlength="12"') +
@@ -491,7 +492,8 @@
     if (sid && isCaptainOf(sid)) {
       html += '<li><a href="' + root + 'admin/society-admin.html?societyId=' + encodeURIComponent(sid) + '">Manage society</a></li>';
     }
-    html += '<li><a href="#" class="js-account-add-society">Add a society (invite code)</a></li>';
+    var addLabel = (acc.societies && acc.societies.length) ? 'Add another society' : 'Add a society';
+    html += '<li><a href="#" class="js-account-add-society">' + addLabel + ' (invite code)</a></li>';
     html += '</ul>';
     if (acc.isAdmin) {
       html += '<p class="account-menu__heading">Admin</p><ul class="account-menu__actions">' +
