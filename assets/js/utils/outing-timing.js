@@ -88,5 +88,23 @@ const OutingTiming = {
       }
     }
     return selected;
+  },
+
+  /** Course names compared without case or spaces ("Concra Wood" = "ConcraWood"). */
+  normalizeCourseName: function(name) {
+    return (name || '').toString().toLowerCase().replace(/\s+/g, '');
+  },
+
+  /**
+   * Outing for a chosen course: the default outing (selectDefaultOuting) among the outings
+   * on that course. Used by Scorecard and Enter Group Score when a course is picked.
+   */
+  outingForCourse: function(outings, courseName) {
+    var norm = this.normalizeCourseName(courseName);
+    if (!norm) return null;
+    var matching = (outings || []).filter(function(o) {
+      return OutingTiming.normalizeCourseName(o.courseName) === norm;
+    });
+    return this.selectDefaultOuting(matching);
   }
 };

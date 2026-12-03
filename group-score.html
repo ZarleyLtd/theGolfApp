@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/account.css" />
     <style>
+      /* Elements below set display (flex etc.), which would otherwise beat the hidden attribute */
+      .gs-wrapper [hidden] { display: none !important; }
+
       /* Disable all nav and footer links when no valid society */
       body.society-invalid .top .logo,
       body.society-invalid .navbar__menu a,
@@ -47,6 +50,27 @@
         color: var(--gray, #57585a);
         margin: 0 0 1em;
       }
+
+      .gs-course {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6em;
+        margin: 0 0 0.35em;
+      }
+      .gs-course label { font-size: 1.15rem; font-weight: 700; }
+      .gs-course select {
+        min-height: 3rem;
+        max-width: 100%;
+        font-size: 1.25rem;
+        font-weight: 600;
+        padding: 0.35em 0.6em;
+        border: 2px solid var(--light, #CACBCF);
+        border-radius: 10px;
+        background: #fff;
+        color: #17181E;
+      }
+      .gs-course select:focus { border-color: #2E7D32; outline: none; }
 
       .gs-notice {
         text-align: center;
@@ -335,6 +359,10 @@
         <div id="group-main-content" class="entry-wrapper content__entry">
           <section class="hero hero--image">
             <div class="gs-wrapper">
+              <div id="gs-course-row" class="gs-course" hidden>
+                <label for="gs-course">Course:</label>
+                <select id="gs-course" name="course"></select>
+              </div>
               <p id="gs-outing" class="gs-outing">Loading…</p>
               <div id="gs-notice" class="gs-notice" hidden></div>
 
