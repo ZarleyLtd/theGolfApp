@@ -167,7 +167,7 @@ body.society-invalid .navbar__menu a.js-account-chip {
 
 /* Account menu */
 .account-menu__heading {
-  margin: 0.4rem 0 0.35rem;
+  margin: 0 0 0.35rem;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -178,8 +178,17 @@ body.society-invalid .navbar__menu a.js-account-chip {
 .account-menu__list,
 .account-menu__actions {
   list-style: none;
-  margin: 0 0 0.8rem;
+  margin: 0;
   padding: 0;
+}
+
+/* Whitespace between sections: societies, invite, admin, sign out */
+.account-menu .account-dialog__body > * + * {
+  margin-top: 1.5rem;
+}
+
+.account-menu .account-dialog__body > .account-menu__heading + * {
+  margin-top: 0;
 }
 
 .account-menu__society {

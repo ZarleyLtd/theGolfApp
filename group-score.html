@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c3b72" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <script src="assets/js/utils/pwa.js"></script>
+    <title>Enter Group Score</title>
+    <meta name="description" content="Enter hole-by-hole scores for your playing group." />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/account.css" />
+    <style>
+      /* Disable all nav and footer links when no valid society */
+      body.society-invalid .top .logo,
+      body.society-invalid .navbar__menu a,
+      body.society-invalid .footer__nav a {
+        pointer-events: none;
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .hero-title-with-society { font-size: clamp(2rem, 2rem + 2vw, 4rem); text-align: center; }
+      .hero-title-with-society h1 { font-size: 1em; margin: 0; }
+      .hero-title-with-society .hero-society-name {
+        font-size: 0.5em;
+        display: block;
+        margin-bottom: 0.35em;
+        line-height: 1.2;
+        opacity: 0.95;
+      }
+
+      .gs-wrapper {
+        max-width: 640px;
+        margin: 1.5em auto 2em;
+        padding: 0 0.5rem;
+        box-sizing: border-box;
+      }
+
+      .gs-outing {
+        text-align: center;
+        font-size: 1.15rem;
+        font-weight: 600;
+        color: var(--gray, #57585a);
+        margin: 0 0 1em;
+      }
+
+      .gs-notice {
+        text-align: center;
+        font-size: 1.1rem;
+        padding: 1.25em;
+        border-radius: 10px;
+        background: var(--lighter, #F3F3F3);
+      }
+
+      .gs-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.25rem;
+        padding: 0 1.5em;
+        border: 0;
+        border-radius: 10px;
+        background: #2E7D32;
+        color: #fff;
+        font-size: 1.25rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-sizing: border-box;
+        margin: 0; /* theme adds margins to button+button; spacing comes from flex gaps */
+      }
+      .gs-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .gs-btn--secondary { background: #fff; color: #2E7D32; border: 2px solid #2E7D32; }
+      .gs-btn--link {
+        background: none;
+        color: #2E7D32;
+        min-height: 2.5rem;
+        padding: 0 0.5em;
+        font-size: 1.05rem;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      /* ---------- group setup ---------- */
+      .gs-setup h2 { text-align: center; margin: 0 0 0.25em; font-size: 1.6rem; }
+      .gs-setup__hint { text-align: center; margin: 0 0 1em; color: var(--gray, #57585a); font-size: 1.05rem; }
+      .gs-selected {
+        list-style: none;
+        margin: 0 0 1em;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+      }
+      .gs-selected li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5em;
+        padding: 0.55em 0.75em;
+        border-radius: 10px;
+        background: #e8f5e9;
+        color: #17181E;
+        border: 2px solid #2E7D32;
+        font-size: 1.35rem;
+        font-weight: 700;
+      }
+      .gs-selected li small { font-weight: 600; font-size: 0.75em; color: var(--gray, #57585a); margin-left: 0.4em; }
+      .gs-selected__remove {
+        flex-shrink: 0;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #a22;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .gs-selected__empty { color: var(--gray, #57585a); font-size: 1.05rem; text-align: center; }
+      .gs-filter {
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 1.25rem;
+        padding: 0.6em 0.75em;
+        border: 2px solid var(--light, #CACBCF);
+        border-radius: 10px;
+        margin-bottom: 0.5em;
+      }
+      .gs-filter:focus { border-color: #2E7D32; outline: none; }
+      .gs-player-list {
+        list-style: none;
+        margin: 0 0 1.25em;
+        padding: 0;
+        max-height: 45vh;
+        overflow-y: auto;
+        border: 1px solid var(--light, #CACBCF);
+        border-radius: 10px;
+      }
+      .gs-player-list button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 0.7em 0.9em;
+        border: 0;
+        border-bottom: 1px solid var(--lighter, #F3F3F3);
+        background: #fff;
+        color: #17181E;
+        font-size: 1.2rem;
+        cursor: pointer;
+      }
+      .gs-player-list button:hover,
+      .gs-player-list button:focus { background: #f1f8f2; color: #17181E; outline: none; }
+      .gs-setup__actions { display: flex; gap: 0.75em; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+      .gs-setup__actions .gs-btn { height: 3.25rem; min-width: 8rem; }
+
+      /* ---------- scoring ---------- */
+      .gs-hole-nav {
+        display: grid;
+        grid-template-columns: 3.5rem 1fr 3.5rem;
+        align-items: center;
+        gap: 0.5em;
+        margin-bottom: 0.75em;
+      }
+      .gs-hole-nav__btn {
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 2px solid #2E7D32;
+        border-radius: 50%;
+        background: #fff;
+        color: #2E7D32;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .gs-hole-nav__btn:disabled { opacity: 0.35; cursor: default; }
+      .gs-hole { text-align: center; }
+      .gs-hole__number { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin: 0; }
+      .gs-hole__meta { font-size: 1.3rem; font-weight: 600; color: var(--gray, #57585a); }
+      .gs-hole__meta strong { color: var(--headings-color, #17181E); font-size: 1.15em; }
+
+      .gs-grid { display: grid; grid-template-columns: 1fr auto 3.2rem 3.8rem; align-items: center; }
+      .gs-grid > * {
+        padding: 0.45em 0.35em;
+        border-bottom: 1px solid var(--light, #CACBCF);
+        min-height: 4.6rem;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+      }
+      .gs-grid__head {
+        min-height: 0 !important;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--gray, #57585a);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .gs-grid__head--num,
+      .gs-grid__pts,
+      .gs-grid__total { justify-content: center; text-align: center; }
+      .gs-grid__player { flex-direction: column; align-items: flex-start !important; justify-content: center; }
+      .gs-grid__name { font-size: 1.4rem; font-weight: 700; line-height: 1.2; word-break: break-word; }
+      .gs-grid__sub { font-size: 0.95rem; color: var(--gray, #57585a); font-weight: 600; }
+      .gs-grid__dots { color: #2E7D32; letter-spacing: 0.1em; }
+      .gs-grid__input-cell { justify-content: center; }
+      .gs-score-input {
+        width: 3.8rem;
+        height: 3.8rem;
+        text-align: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        line-height: 1;
+        padding: 0;
+        border: 2px solid var(--light, #CACBCF);
+        border-radius: 10px;
+        box-sizing: border-box;
+        background: #fff;
+        color: #000;
+      }
+      .gs-score-input:focus { border-color: #2E7D32; outline: none; box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.25); }
+      .gs-grid__pts { font-size: 1.6rem; font-weight: 800; color: #2E7D32; }
+      .gs-grid__total { flex-direction: column; }
+      .gs-grid__total strong { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+      .gs-grid__total small { font-size: 0.8rem; color: var(--gray, #57585a); font-weight: 600; }
+
+      .gs-actions { display: flex; flex-direction: column; align-items: center; gap: 0.5em; margin-top: 1.25em; }
+      .gs-actions .gs-btn--save { width: 100%; max-width: 22rem; min-height: 3.75rem; font-size: 1.45rem; }
+      .gs-status { min-height: 1.5em; text-align: center; font-size: 1.05rem; font-weight: 600; }
+      .gs-status--error { color: #a22; }
+      .gs-status--ok { color: #2E7D32; }
+      .gs-status button { margin-left: 0.5em; }
+      .gs-complete {
+        margin-top: 1em;
+        padding: 1em;
+        border-radius: 10px;
+        background: #e8f5e9;
+        color: #17181E;
+        text-align: center;
+        font-size: 1.15rem;
+      }
+      .gs-complete strong { font-size: 1.3rem; }
+      .gs-complete a { color: #2E7D32 !important; }
+
+      @media (max-width: 420px) {
+        .gs-grid { grid-template-columns: 1fr auto 2.7rem 3.3rem; }
+        .gs-grid__name { font-size: 1.25rem; }
+        .gs-score-input { width: 3.5rem; height: 3.5rem; font-size: 2.3rem; }
+        .gs-grid__pts { font-size: 1.45rem; }
+        .gs-grid__total strong { font-size: 1.5rem; }
+      }
+    </style>
+  </head>
+
+  <body class="page-template has-hero-banner">
+    <header class="top js-header">
+      <a class="logo" href="index.html">
+        <img src="assets/images/TGA.png" alt="TGA" width="80" height="40">
+      </a>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li>
+            <a href="index.html" target="_self">Home</a>
+          </li>
+          <li>
+            <a href="outings.html" target="_self">Outings</a>
+          </li>
+          <li>
+            <a href="scorecard.html" target="_self">Scorecard</a>
+          </li>
+          <li>
+            <a href="group-score.html" target="_self">Enter Group Score</a>
+          </li>
+          <li>
+            <a href="leaderboard.html" target="_self">Leaderboard</a>
+          </li>
+          <li>
+            <a href="all-results.html" target="_self">All Results</a>
+          </li>
+          <li>
+            <a href="#" class="js-account-chip" role="button">Connect</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <main class="page has-hero-banner">
+      <article class="content">
+        <div class="hero hero--banner">
+          <figure class="hero__image">
+            <div class="hero__image-wrapper">
+              <img src="assets/images/golfBanner.jpg" loading="eager" alt="Golf course" />
+            </div>
+          </figure>
+          <header class="hero__content hero__content--overlay">
+            <div class="wrapper hero-title-with-society">
+              <span id="hero-society-name" class="hero-society-name" style="display: none;"></span>
+              <h1>Enter Group Score</h1>
+            </div>
+          </header>
+        </div>
+        <div id="society-error" class="entry-wrapper content__entry" style="display: none;">
+          <section class="hero hero--image" style="padding: 2em; text-align: center;">
+            <p id="society-error-message" style="color: #721c24; background: #f8d7da; border: 1px solid #f5c6cb; padding: 1.5em; border-radius: 8px; max-width: 480px; margin: 2em auto;">
+              <strong>Society not found.</strong><br>
+              Use a valid society ID in the URL (e.g. <code>group-score.html?societyId=your-society-id</code>).
+            </p>
+          </section>
+        </div>
+        <div id="group-main-content" class="entry-wrapper content__entry">
+          <section class="hero hero--image">
+            <div class="gs-wrapper">
+              <p id="gs-outing" class="gs-outing">Loading…</p>
+              <div id="gs-notice" class="gs-notice" hidden></div>
+
+              <!-- Declare the playing group -->
+              <div id="gs-setup" class="gs-setup" hidden>
+                <h2>Your group</h2>
+                <p class="gs-setup__hint">Pick up to 4 players, including you.</p>
+                <ul id="gs-selected" class="gs-selected" aria-live="polite"></ul>
+                <input id="gs-filter" class="gs-filter" type="search" placeholder="Find a player" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a player" />
+                <ul id="gs-player-list" class="gs-player-list"></ul>
+                <div class="gs-setup__actions">
+                  <button type="button" id="gs-setup-cancel" class="gs-btn gs-btn--secondary" hidden>Cancel</button>
+                  <button type="button" id="gs-setup-done" class="gs-btn">Start scoring</button>
+                </div>
+              </div>
+
+              <!-- Hole-by-hole entry -->
+              <div id="gs-play" hidden>
+                <div class="gs-hole-nav">
+                  <button type="button" id="gs-prev" class="gs-hole-nav__btn" aria-label="Previous hole">&lsaquo;</button>
+                  <div class="gs-hole">
+                    <p class="gs-hole__number">Hole <span id="gs-hole-number">1</span></p>
+                    <div class="gs-hole__meta">Par <strong id="gs-hole-par">-</strong> &middot; Index <strong id="gs-hole-index">-</strong></div>
+                  </div>
+                  <button type="button" id="gs-next" class="gs-hole-nav__btn" aria-label="Next hole">&rsaquo;</button>
+                </div>
+                <div id="gs-grid" class="gs-grid" role="table" aria-label="Scores for this hole"></div>
+                <div class="gs-actions">
+                  <button type="button" id="gs-save" class="gs-btn gs-btn--save">Save</button>
+                  <div id="gs-status" class="gs-status" aria-live="polite"></div>
+                  <button type="button" id="gs-change-group" class="gs-btn gs-btn--link">Change group</button>
+                </div>
+                <div id="gs-complete" class="gs-complete" hidden></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="wrapper">
+        <nav class="footer__nav">
+          <ul>
+            <li>
+              <a href="outings.html" class="al" target="_self">Outings</a>
+            </li>
+            <li>
+              <a href="scorecard.html" class="al" target="_self">Scorecard</a>
+            </li>
+            <li>
+              <a href="leaderboard.html" class="al" target="_self">Leaderboard</a>
+            </li>
+          </ul>
+        </nav>
+        <div class="footer__copyright">
+          <p>
+            Created by <button type="button" class="jp-logo" style="--jp-logo-color: #169179" aria-label="JP logo: tap to replay its animation"><img src="assets/icons/jpLogo-white-rotated-2000.png" alt="JP"></button>
+          </p>
+        </div>
+        <button id="backToTop" class="footer__bttop" aria-label="Back to top" title="Back to top">
+          <svg width="20" height="20" viewBox="0 0 24 24">
+            <path d="M8 6L12 2L16 6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M12 2V22" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+    <script defer="defer" src="assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
+    </script>
+    <!-- Load scripts in order: config → utils → components → pages → main -->
+    <script src="assets/js/config/app-config.js"></script>
+    <script src="assets/js/config/sheets-config.js"></script>
+    <script src="assets/js/utils/sheets-read.js"></script>
+    <script src="assets/js/utils/api-client.js"></script>
+    <script src="assets/js/utils/formatters.js"></script>
+    <script src="assets/js/utils/outing-timing.js"></script>
+    <script src="assets/js/utils/stableford.js"></script>
+    <script src="assets/js/utils/require-society.js"></script>
+    <script src="assets/js/utils/image-loader.js"></script>
+    <script src="assets/js/utils/nav-active.js"></script>
+    <script src="assets/js/components/jp-logo.js"></script>
+    <script src="assets/js/utils/brief-message.js"></script>
+    <script src="assets/js/utils/account-session.js"></script>
+    <script src="assets/js/utils/preserve-society-param.js"></script>
+    <script src="assets/js/pages/group-score.js"></script>
+    <script src="assets/js/main.js"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 // Installable app service worker (Edison-style). Precaches the app shell,
 // network-first for same-origin GET, cache fallback when offline.
 // Bump CACHE whenever SHELL changes or a page gains a JS/CSS file.
-var CACHE = 'thegolfapp-shell-v3';
+var CACHE = 'thegolfapp-shell-v4';
 var SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ var SHELL = [
   './handicap-history.html',
   './leaderboard.html',
   './outings.html',
+  './group-score.html',
   './scorecard-sidescroll.html',
   './scorecard.html',
   './admin/accounts.html',
@@ -33,6 +34,7 @@ var SHELL = [
   './assets/js/utils/api-client.js',
   './assets/js/utils/formatters.js',
   './assets/js/utils/outing-timing.js',
+  './assets/js/utils/stableford.js',
   './assets/js/utils/require-society.js',
   './assets/js/utils/leaderboard-shared.js',
   './assets/js/utils/handicap-rules.js',
@@ -54,6 +56,7 @@ var SHELL = [
   './assets/js/pages/all-results.js',
   './assets/js/pages/handicap-history.js',
   './assets/js/pages/scorecard.js',
+  './assets/js/pages/group-score.js',
   './assets/js/pages/scorecard-sidescroll.js',
   './assets/js/pages/admin-settings.js',
   './assets/js/pages/society-admin-handicap.js',
