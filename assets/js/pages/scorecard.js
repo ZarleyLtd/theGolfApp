@@ -46,6 +46,12 @@ const ScorecardPage = {
   /** Compressed photo waiting to be sent with the next saveScore (no score row yet). */
   _pendingImage: null,
 
+  /**
+   * Player id defaulted from the connected account; the first existing-score check for that player
+   * applies the score automatically (as if Get Score was pressed). Cleared after that check.
+   */
+  _autoGetScoreForPlayerId: null,
+
   init: async function() {
     const scorecardForm = document.getElementById('scorecard-form');
     if (!scorecardForm) {
@@ -152,22 +158,8 @@ const ScorecardPage = {
                     var c = cachedCourses[j];
                     var cName = (c.courseName || '').trim();
                     if (!cName) continue;
-                    var parIndx = (c.parIndx || '').toString().trim();
-                    var parts = parIndx ? parIndx.split(',') : [];
-                    if (parts.length >= 36) {
-                      var pars = [];
-                      var indexes = [];
-                      if (parts.length >= 37) {
-                        for (var p = 1; p <= 18; p++) pars.push(parseInt(parts[p], 10) || 0);
-                        for (var x = 19; x <= 36; x++) indexes.push(parseInt(parts[x], 10) || 0);
-                      } else {
-                        for (var p2 = 0; p2 < 18; p2++) pars.push(parseInt(parts[p2], 10) || 0);
-                        for (var x2 = 18; x2 < 36; x2++) indexes.push(parseInt(parts[x2], 10) || 0);
-                      }
-                      if (pars.length === 18 && indexes.length === 18) {
-                        loaded[cName] = { pars: pars, indexes: indexes };
-                      }
-                    }
+                    var parsedCourse = Stableford.parseCourse(c.parIndx);
+                    if (parsedCourse) loaded[cName] = parsedCourse;
                   }
                   if (Object.keys(loaded).length > 0) this.courses = loaded;
                 } else if (Object.keys(cachedCourses).length > 0) {
@@ -226,22 +218,8 @@ const ScorecardPage = {
         var c = apiCourses[j];
         var cName = (c.courseName || '').trim();
         if (!cName) continue;
-        var parIndx = (c.parIndx || '').toString().trim();
-        var parts = parIndx ? parIndx.split(',') : [];
-        if (parts.length >= 36) {
-          var pars = [];
-          var indexes = [];
-          if (parts.length >= 37) {
-            for (var p = 1; p <= 18; p++) pars.push(parseInt(parts[p], 10) || 0);
-            for (var x = 19; x <= 36; x++) indexes.push(parseInt(parts[x], 10) || 0);
-          } else {
-            for (var p2 = 0; p2 < 18; p2++) pars.push(parseInt(parts[p2], 10) || 0);
-            for (var x2 = 18; x2 < 36; x2++) indexes.push(parseInt(parts[x2], 10) || 0);
-          }
-          if (pars.length === 18 && indexes.length === 18) {
-            loaded[cName] = { pars: pars, indexes: indexes };
-          }
-        }
+        var parsedCourse = Stableford.parseCourse(c.parIndx);
+        if (parsedCourse) loaded[cName] = parsedCourse;
       }
       if (Object.keys(loaded).length > 0) {
         this.courses = loaded;
@@ -931,37 +909,15 @@ const ScorecardPage = {
     }
 
     const strokes = [];
-    const shots = [];
-    const points = [];
 
     // Get stroke inputs
     for (let i = 0; i < 18; i++) {
       const input = document.getElementById(`hole-${i + 1}`);
       strokes[i] = input && input.value ? parseInt(input.value) : 0;
-      shots[i] = 0;
-      points[i] = 0;
     }
 
-    // Calculate shots received per hole
-    for (let i = 0; i < 18; i++) {
-      if (this.indexes[i] <= hc) {
-        shots[i] = Math.floor((hc - this.indexes[i]) / 18) + 1;
-      } else {
-        shots[i] = Math.floor(Math.max((hc - this.indexes[i]), 0) / 18);
-      }
-    }
-
-    // Calculate stableford points
-    for (let i = 0; i < 18; i++) {
-      // If strokes is 0, points are 0
-      if (strokes[i] === 0) {
-        points[i] = 0;
-      } else {
-        const netStrokes = strokes[i] - shots[i];
-        const netVsPar = this.pars[i] - netStrokes;
-        points[i] = Math.max(netVsPar + 2, 0);
-      }
-    }
+    // Stableford points per hole (utils/stableford.js)
+    const points = Stableford.pointsForHoles(strokes, this.pars, this.indexes, hc);
 
     // Calculate totals
     let OUTtotScore = 0, INtotScore = 0;
@@ -1469,7 +1425,9 @@ const ScorecardPage = {
           this._formSyncedWithServerScore = false;
           this._pendingServerScoreReplace = true;
           this.updateExistingScoreUi();
+          this._maybeAutoGetScore(playerId);
         } else {
+          this._autoGetScoreForPlayerId = null;
           this.applyNoServerScoreState();
         }
       })
@@ -1611,39 +1569,17 @@ const ScorecardPage = {
       return;
     }
     
-    // Get all hole scores (strokes)
-    const holes = [];
-    const holePoints = [];
-    let hasScores = false;
-    
-    // Calculate shots received per hole
-    const shots = [];
-    for (let i = 0; i < 18; i++) {
-      if (this.indexes[i] <= handicap) {
-        shots[i] = Math.floor((handicap - this.indexes[i]) / 18) + 1;
-      } else {
-        shots[i] = Math.floor(Math.max((handicap - this.indexes[i]), 0) / 18);
-      }
-    }
-    
-    // Get strokes and calculate points for each hole
+    // Strokes per hole; points and totals from utils/stableford.js
+    const enteredHoles = [];
     for (let i = 0; i < 18; i++) {
       const input = document.getElementById(`hole-${i + 1}`);
-      const strokes = input && input.value ? parseInt(input.value) : 0;
-      holes.push(strokes);
-      
-      // Calculate points for this hole
-      let points = 0;
-      if (strokes > 0) {
-        const netStrokes = strokes - shots[i];
-        const netVsPar = this.pars[i] - netStrokes;
-        points = Math.max(netVsPar + 2, 0);
-      }
-      holePoints.push(points);
-      
-      if (strokes > 0) hasScores = true;
+      enteredHoles.push(input && input.value ? parseInt(input.value) : 0);
     }
-    
+    const payload = Stableford.buildScorePayload(enteredHoles, this.pars, this.indexes, handicap);
+    const holes = payload.holes;
+    const totalPoints = payload.totalPoints;
+    const hasScores = holes.some(function(v) { return v > 0; });
+
     if (!hasScores) {
       if (typeof BriefMessage === 'function' && saveBtn) {
         BriefMessage('No Score entered', saveBtn);
@@ -1653,46 +1589,6 @@ const ScorecardPage = {
       return;
     }
     
-    // Calculate totals
-    let OUTtotScore = 0, INtotScore = 0;
-    let OUTtotPts = 0, INtotPts = 0;
-    let BACK6totScore = 0, BACK6totPts = 0;
-    let BACK3totScore = 0, BACK3totPts = 0;
-    
-    // Calculate front 9 totals (holes 1-9, indices 0-8)
-    for (let i = 0; i < 9; i++) {
-      if (holes[i] > 0) {
-        OUTtotScore += holes[i];
-        OUTtotPts += holePoints[i];
-      }
-    }
-    
-    // Calculate back 9 totals (holes 10-18, indices 9-17)
-    for (let i = 9; i < 18; i++) {
-      if (holes[i] > 0) {
-        INtotScore += holes[i];
-        INtotPts += holePoints[i];
-      }
-    }
-    
-    // Calculate back 6 totals (holes 13-18, indices 12-17)
-    for (let i = 12; i < 18; i++) {
-      if (holes[i] > 0) {
-        BACK6totScore += holes[i];
-        BACK6totPts += holePoints[i];
-      }
-    }
-    
-    // Calculate back 3 totals (holes 16-18, indices 15-17)
-    for (let i = 15; i < 18; i++) {
-      if (holes[i] > 0) {
-        BACK3totScore += holes[i];
-        BACK3totPts += holePoints[i];
-      }
-    }
-    
-    const totalScore = OUTtotScore + INtotScore;
-    const totalPoints = OUTtotPts + INtotPts;
     
     const outing = this.currentOuting;
     if (!outing || !outing.date) {
@@ -1740,17 +1636,17 @@ const ScorecardPage = {
       playerName: playerName,
       handicap: handicap,
       holes: holes,  // Strokes for each hole
-      holePoints: holePoints,  // Points for each hole
-      totalScore: totalScore,
+      holePoints: payload.holePoints,  // Points for each hole
+      totalScore: payload.totalScore,
       totalPoints: totalPoints,
-      outScore: OUTtotScore,
-      outPoints: OUTtotPts,
-      inScore: INtotScore,
-      inPoints: INtotPts,
-      back6Score: BACK6totScore,
-      back6Points: BACK6totPts,
-      back3Score: BACK3totScore,
-      back3Points: BACK3totPts
+      outScore: payload.outScore,
+      outPoints: payload.outPoints,
+      inScore: payload.inScore,
+      inPoints: payload.inPoints,
+      back6Score: payload.back6Score,
+      back6Points: payload.back6Points,
+      back3Score: payload.back3Score,
+      back3Points: payload.back3Points
     };
     if (this._pendingImage) {
       scoreData.imageBase64 = this._pendingImage.base64;
@@ -1878,8 +1774,17 @@ const ScorecardPage = {
     const name = ((match && match.playerName) || me.playerName || '').trim();
     if (!name) return false;
     input.value = name;
+    this._autoGetScoreForPlayerId = String(me.playerId);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
+  },
+
+  /** Connected user's own player: load an already recorded score once, without pressing Get Score. */
+  _maybeAutoGetScore: function(playerId) {
+    const autoFor = this._autoGetScoreForPlayerId;
+    this._autoGetScoreForPlayerId = null;
+    if (!autoFor || this._normScorecardId(autoFor) !== this._normScorecardId(playerId)) return;
+    this.applyGetScore();
   },
 
   applyDraftFromSidescroll: function() {
@@ -1891,6 +1796,8 @@ const ScorecardPage = {
     }
     if (!raw) return;
 
+    // Partly filled card from the other view wins over the saved score.
+    this._autoGetScoreForPlayerId = null;
     this._applyingDraft = true;
 
     try {

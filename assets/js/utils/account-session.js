@@ -200,7 +200,7 @@
     return /\/admin\/[^/]*$/.test(global.location.pathname || '') ? '../' : '';
   }
 
-  var PUBLIC_PAGES = ['index.html', 'outings.html', 'scorecard.html', 'scorecard-sidescroll.html',
+  var PUBLIC_PAGES = ['index.html', 'outings.html', 'scorecard.html', 'scorecard-sidescroll.html', 'group-score.html',
     'leaderboard.html', 'all-results.html', 'handicap-history.html'];
 
   function societyUrl(page, societyId) {
@@ -222,6 +222,28 @@
       return path.replace('/' + fromPath + '/', '/' + encodeURIComponent(societyId) + '/').replace(/\/[^/]*$/, '/index.html');
     }
     return (PUBLIC_PAGES.indexOf(file) !== -1 ? file : 'index.html') + '?societyId=' + encodeURIComponent(societyId);
+  }
+
+  function lastSocietyId() {
+    var key = (typeof AppConfig !== 'undefined' && AppConfig.lastSocietyKey) || 'thegolfapp_last_society';
+    try {
+      return String(global.localStorage.getItem(key) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /**
+   * After an admin connects on a public page with no valid society, and no society has been
+   * opened on this device before, open Manage Societies so they can pick one.
+   * Admin pages are left alone (their gate reloads them). Returns true when navigating away.
+   */
+  function openSocietiesIfNoSociety(acc) {
+    if (!acc || !acc.isAdmin || rootPath()) return false;
+    var pageHasSociety = !!currentSocietyId() && !document.body.classList.contains('society-invalid');
+    if (pageHasSociety || lastSocietyId()) return false;
+    global.location.href = 'admin/societies.html';
+    return true;
   }
 
   /* ---------- dialogs ---------- */
@@ -353,6 +375,7 @@
           .then(function (res) {
             store(res.sessionToken, res.account);
             closeDialog();
+            if (openSocietiesIfNoSociety(res.account)) return;
             brief('Connected as ' + res.account.handle, document.querySelector('.js-account-chip'));
           });
       }
@@ -411,6 +434,7 @@
         }).then(function (res) {
           store(res.sessionToken, res.account);
           closeDialog();
+          if (openSocietiesIfNoSociety(res.account)) return;
           brief('Welcome, ' + res.account.handle, document.querySelector('.js-account-chip'));
         });
       }
@@ -437,6 +461,7 @@
           .then(function (res) {
             store(res.sessionToken, res.account);
             closeDialog();
+            if (openSocietiesIfNoSociety(res.account)) return;
             brief('Password changed', document.querySelector('.js-account-chip'));
           });
       }
@@ -544,23 +569,29 @@
   }
 
   /**
-   * Restrict a page to admins or captains. Hides `content` and shows a Connect prompt until
-   * the signed-in account qualifies; reloads the page when it does.
-   * opts: { role: 'admin' | 'captain', societyId, content: Element|selector }
+   * Restrict a page to admins, captains, or any connected account. Hides `content` and shows a
+   * Connect prompt until the signed-in account qualifies; reloads the page when it does.
+   * opts: { role: 'admin' | 'captain' | 'connected', societyId, content: Element|selector }
    * Resolves true when allowed.
    */
   function gatePage(opts) {
     var content = typeof opts.content === 'string' ? document.querySelector(opts.content) : opts.content;
     function allowed() {
+      if (opts.role === 'connected') return isSignedIn();
       return opts.role === 'admin' ? isAdmin() : isCaptainOf(opts.societyId);
     }
     return ready().then(function () {
       if (allowed()) return true;
-      if (content) content.hidden = true;
+      if (content) {
+        content.hidden = true;
+        content.style.display = 'none'; // requireSociety sets an inline display that beats [hidden]
+      }
       document.body.classList.add('account-gated');
       var box = document.createElement('div');
       box.className = 'account-gate';
-      var who = opts.role === 'admin' ? 'an admin' : 'a captain of this society (or an admin)';
+      var who = opts.role === 'admin' ? 'an admin'
+        : opts.role === 'connected' ? 'connected players'
+        : 'a captain of this society (or an admin)';
       box.innerHTML =
         '<h2>Connect to continue</h2>' +
         '<p>This page is only for ' + who + '.' +

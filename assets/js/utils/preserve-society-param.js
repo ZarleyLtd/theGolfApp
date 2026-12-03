@@ -22,6 +22,7 @@
     'outings.html',
     'scorecard.html',
     'scorecard-sidescroll.html',
+    'group-score.html',
     'leaderboard.html',
     'all-results.html',
     'handicap-history.html'

@@ -713,6 +713,32 @@
         updateSortButtons();
       }
 
+      // Sort order is remembered per connected account on this device.
+      function sortStorageKey() {
+        var acc = (typeof AccountSession !== 'undefined' && AccountSession.isSignedIn()) ? AccountSession.account() : null;
+        return acc ? 'thegolfapp_societies_sort_' + acc.id : '';
+      }
+
+      function loadSavedSort() {
+        var key = sortStorageKey();
+        if (!key) return;
+        try {
+          var saved = JSON.parse(localStorage.getItem(key) || 'null');
+          if (saved && (saved.key === 'name' || saved.key === 'date')) {
+            sortKey = saved.key;
+            sortDir = saved.dir < 0 ? -1 : 1;
+          }
+        } catch (e) {}
+      }
+
+      function saveSort() {
+        var key = sortStorageKey();
+        if (!key) return;
+        try {
+          localStorage.setItem(key, JSON.stringify({ key: sortKey, dir: sortDir }));
+        } catch (e) {}
+      }
+
       function sortSocietiesBy(key) {
         if (sortKey === key) {
           sortDir = -sortDir;
@@ -720,6 +746,7 @@
           sortKey = key;
           sortDir = 1;
         }
+        saveSort();
         applySocietySort();
         renderSocieties();
       }
@@ -1012,7 +1039,10 @@
       // Load societies on page load
       // Admin accounts only (the API enforces the same rule).
       AccountSession.gatePage({ role: 'admin', content: '.admin-container' }).then(function(ok) {
-        if (ok) loadSocieties();
+        if (!ok) return;
+        loadSavedSort();
+        updateSortButtons();
+        loadSocieties();
       });
     </script>
     <script defer="defer" src="../assets/js/scripts.min.js"></script>
