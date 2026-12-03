@@ -97,7 +97,7 @@
     var societyName = (document.getElementById('societyName') || {}).textContent || state.societyId;
     var message = 'Your theGolfApp invite code for ' + societyName + ' is ' + res.code +
       '. Open ' + siteLink() + ', tap Connect → Register, and choose a nickname and password.' +
-      ' Already registered? Tap your nickname → Add a society instead.';
+      ' Already registered? Tap your nickname → Add another society instead.';
     return '<div class="accounts-code">' +
       '<p><strong>Invite for ' + esc(playerName) + '</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
       '<p class="accounts-code__value">' + esc(res.code) + '</p>' +
