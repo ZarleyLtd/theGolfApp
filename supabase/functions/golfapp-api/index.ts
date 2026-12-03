@@ -2381,7 +2381,8 @@ async function dispatchPost(ctx: ApiContext) {
       outing_id: outingId,
       player_id: playerId,
       handicap: toInt(data.handicap, 0),
-      holes: Array.isArray(data.holes) ? data.holes.map((v) => toInt(v, 0)) : [],
+      // Blank hole = null (no score recorded); 0 is a recorded score (pick-up, 0 points).
+      holes: Array.isArray(data.holes) ? data.holes.map((v) => (v === null || v === undefined || v === "" ? null : toInt(v, 0))) : [],
       hole_points: Array.isArray(data.holePoints) ? data.holePoints.map((v) => toInt(v, 0)) : [],
       total_score: toInt(data.totalScore, 0),
       total_points: toInt(data.totalPoints, 0),

@@ -128,7 +128,7 @@ const GroupScorePage = {
     const map = {};
     ((res && res.scores) || []).forEach(function(s) {
       const holes = [];
-      for (let i = 0; i < 18; i++) holes.push(Math.max(parseInt(s.holes && s.holes[i], 10) || 0, 0));
+      for (let i = 0; i < 18; i++) holes.push(Stableford.holeValue(s.holes && s.holes[i]));
       map[String(s.playerId)] = { holes: holes, handicap: parseInt(s.handicap, 10) || 0 };
     });
     return map;
@@ -144,7 +144,7 @@ const GroupScorePage = {
 
   holesFor: function(playerId) {
     const row = this.scores[playerId];
-    return row ? row.holes.slice() : new Array(18).fill(0);
+    return row ? row.holes.slice() : new Array(18).fill(null);
   },
 
   myPlayerId: function() {
@@ -302,7 +302,7 @@ const GroupScorePage = {
   },
 
   holeHasGroupScore: function(h) {
-    return this.group.some((id) => this.holesFor(id)[h - 1] > 0);
+    return this.group.some((id) => this.holesFor(id)[h - 1] !== null);
   },
 
   /**
@@ -347,7 +347,7 @@ const GroupScorePage = {
         '</div>' +
         '<div class="gs-grid__input-cell" role="cell">' +
         '<input class="gs-score-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off"' +
-        ' data-player="' + esc(id) + '" data-row="' + i + '" value="' + (strokes > 0 ? strokes : '') + '"' +
+        ' data-player="' + esc(id) + '" data-row="' + i + '" value="' + (strokes === null ? '' : strokes) + '"' +
         ' aria-label="Hole ' + h + ' score for ' + esc(this.playerName(id)) + '" />' +
         '</div>' +
         '<div class="gs-grid__pts" role="cell" data-pts="' + esc(id) + '"></div>' +
@@ -362,9 +362,9 @@ const GroupScorePage = {
     return Array.prototype.slice.call(document.querySelectorAll('#gs-grid .gs-score-input'));
   },
 
-  /** Strokes typed for a player on the hole on screen (0 when blank). */
+  /** Strokes typed for a player on the hole on screen: null when blank, 0 is a recorded score. */
   typedStrokes: function(input) {
-    return parseInt(input.value, 10) || 0;
+    return Stableford.holeValue(input.value);
   },
 
   /** Hole points and running totals, including what is typed on the hole on screen. */
@@ -379,7 +379,7 @@ const GroupScorePage = {
       let played = 0;
       for (let i = 0; i < 18; i++) {
         total += pts[i];
-        if (holes[i] > 0) played++;
+        if (holes[i] !== null) played++;
       }
       const ptsEl = document.querySelector('[data-pts="' + CSS.escape(id) + '"]');
       const totalEl = document.querySelector('[data-total="' + CSS.escape(id) + '"]');
@@ -420,16 +420,20 @@ const GroupScorePage = {
   },
 
   /**
-   * Save the hole on screen. Every player needs a score (0 counts: a pick-up / no score); if any
-   * box is blank, nothing is saved and the cursor goes to it. Otherwise every player whose strokes
-   * changed has their row saved, and the page moves on to the next hole straight away (so the keypad
-   * stays up) while the save runs in the background; a failure is shown with Retry.
+   * Save the hole on screen. A box that is blanked out where a score was saved removes that score
+   * (the page stays on the hole). Otherwise every player needs a score (0 counts: a pick-up,
+   * recorded with 0 points); if a box is blank, nothing is saved and the cursor goes to it. Every player whose
+   * strokes changed has their row saved; with nothing removed, the page moves on to the next hole
+   * straight away (so the keypad stays up) while the save runs in the background; a failure is
+   * shown with Retry.
    */
   saveHole: function() {
     const h = this.hole;
     const inputs = this.inputs();
+    const removals = inputs.filter((input) =>
+      input.value === '' && this.holesFor(input.getAttribute('data-player'))[h - 1] !== null);
     const blank = inputs.find(function(input) { return input.value === ''; });
-    if (blank) {
+    if (blank && !removals.length) {
       this.brief('Enter a score for every player (0 if no score)', blank);
       blank.focus();
       return;
@@ -444,10 +448,18 @@ const GroupScorePage = {
 
     // Apply locally so totals and the round-complete summary reflect this hole at once.
     changes.forEach((c) => {
-      const row = this.scores[c.playerId] || { holes: new Array(18).fill(0), handicap: this.handicapFor(c.playerId) };
+      const row = this.scores[c.playerId] || { holes: new Array(18).fill(null), handicap: this.handicapFor(c.playerId) };
       row.holes[h - 1] = c.strokes;
       this.scores[c.playerId] = row;
     });
+
+    if (removals.length) {
+      // Stay on the hole: it now has a player without a score.
+      this.renderHole();
+      const names = removals.map((input) => this.playerName(input.getAttribute('data-player'))).join(', ');
+      this.queueSave(h, changes, 'Hole ' + h + ' score removed for ' + names);
+      return;
+    }
 
     // Next hole; after the 18th, the first unscored hole (a round started on the 10th), if any.
     const next = h < 18 ? h + 1 : this.nextHole();
@@ -464,14 +476,15 @@ const GroupScorePage = {
     this.queueSave(h, changes);
   },
 
-  queueSave: function(h, changes) {
+  /** doneText: status shown once saved (default "Hole N saved"). */
+  queueSave: function(h, changes, doneText) {
     this.setStatus('Saving hole ' + h + '…');
     this._saveChain = this._saveChain
       .then(() => this.saveChanges(h, changes))
       .then(() => {
         changes.forEach((c) => { delete this._unsaved[c.playerId]; });
         if (Object.keys(this._unsaved).length) this.showUnsaved();
-        else this.setStatus('Hole ' + h + ' saved', 'ok');
+        else this.setStatus(doneText || ('Hole ' + h + ' saved'), 'ok');
         this.updatePoints();
         this.renderComplete();
       })
@@ -503,7 +516,7 @@ const GroupScorePage = {
 
   saveRow: async function(playerId, holes, handicap) {
     const payload = Stableford.buildScorePayload(holes, this.course.pars, this.course.indexes, handicap);
-    const hasAny = payload.holes.some(function(v) { return v > 0; });
+    const hasAny = payload.holes.some(function(v) { return v !== null; });
     if (!hasAny) {
       // Every hole cleared: remove the row rather than saving an empty card.
       if (this.scores[playerId]) await ApiClient.post('deleteScore', { outingId: this.outing.outingId, playerId: playerId });
@@ -563,10 +576,11 @@ const GroupScorePage = {
     const lines = this.group.map((id) => {
       const pts = Stableford.pointsForHoles(this.holesFor(id), this.course.pars, this.course.indexes, this.handicapFor(id));
       const total = pts.reduce(function(a, b) { return a + b; }, 0);
-      return esc(this.playerName(id)) + ': <strong>' + total + '</strong> pts';
+      return '<li><span class="gs-complete__name">' + esc(this.playerName(id)) + '</span>' +
+        '<span class="gs-complete__pts"><strong>' + total + '</strong> pts</span></li>';
     });
     const leaderboard = 'leaderboard.html?societyId=' + encodeURIComponent(this.societyId);
-    box.innerHTML = '<p><strong>Round complete.</strong></p><p>' + lines.join('<br>') + '</p>' +
+    box.innerHTML = '<p><strong>Round complete.</strong></p><ul class="gs-complete__list">' + lines.join('') + '</ul>' +
       '<p><a href="' + leaderboard + '">See the leaderboard</a></p>';
     box.hidden = false;
   },

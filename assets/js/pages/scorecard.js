@@ -1573,12 +1573,13 @@ const ScorecardPage = {
     const enteredHoles = [];
     for (let i = 0; i < 18; i++) {
       const input = document.getElementById(`hole-${i + 1}`);
-      enteredHoles.push(input && input.value ? parseInt(input.value) : 0);
+      // Blank = no score (null); 0 is a recorded score worth 0 points.
+      enteredHoles.push(input ? Stableford.holeValue(input.value) : null);
     }
     const payload = Stableford.buildScorePayload(enteredHoles, this.pars, this.indexes, handicap);
     const holes = payload.holes;
     const totalPoints = payload.totalPoints;
-    const hasScores = holes.some(function(v) { return v > 0; });
+    const hasScores = holes.some(function(v) { return v !== null; });
 
     if (!hasScores) {
       if (typeof BriefMessage === 'function' && saveBtn) {
@@ -1615,7 +1616,7 @@ const ScorecardPage = {
       for (let i = 0; i < 18; i++) {
         const existingVal = this._loadedExistingScore.holes[i];
         const existing = existingVal === '' || existingVal === null ? '' : String(existingVal);
-        if (String(holes[i] || '') !== existing) {
+        if ((holes[i] == null ? '' : String(holes[i])) !== existing) {
           sameHoles = false;
           break;
         }
