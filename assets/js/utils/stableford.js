@@ -3,7 +3,7 @@
  * - parseCourse: course parIndx string -> { pars[18], indexes[18] }
  * - shotsReceived / holePoints: per-hole handicap strokes and points
  * - buildScorePayload: the saveScore fields (holes, holePoints and all totals) for one player
- * A stroke value of 0 means no score for the hole (blank or pick-up): 0 points.
+ * Hole values: null = no score recorded (blank); 0 = a recorded score of 0 (pick-up), 0 points.
  */
 (function (global) {
   'use strict';
@@ -31,7 +31,14 @@
     return Math.floor(Math.max(hc - idx, 0) / 18);
   }
 
-  /** Stableford points for one hole; 0 strokes (no score) scores 0. */
+  /** null for a blank hole ('' / null / undefined), otherwise the stroke count (0 or more). */
+  function holeValue(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = parseInt(v, 10);
+    return isNaN(n) ? null : Math.max(n, 0);
+  }
+
+  /** Stableford points for one hole; a blank or 0 strokes scores 0. */
   function holePoints(strokes, par, shots) {
     var s = parseInt(strokes, 10) || 0;
     if (s <= 0) return 0;
@@ -59,7 +66,7 @@
    */
   function buildScorePayload(holesIn, pars, indexes, handicap) {
     var holes = [];
-    for (var i = 0; i < 18; i++) holes.push(Math.max(parseInt(holesIn && holesIn[i], 10) || 0, 0));
+    for (var i = 0; i < 18; i++) holes.push(holeValue(holesIn && holesIn[i]));
     var points = pointsForHoles(holes, pars, indexes, handicap);
     var outScore = sumRange(holes, 0, 9);
     var outPoints = sumRange(points, 0, 9);
@@ -84,6 +91,7 @@
 
   global.Stableford = {
     parseCourse: parseCourse,
+    holeValue: holeValue,
     shotsReceived: shotsReceived,
     holePoints: holePoints,
     pointsForHoles: pointsForHoles,
