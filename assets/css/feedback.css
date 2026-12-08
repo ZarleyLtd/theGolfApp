@@ -1,0 +1,276 @@
+/*
+ * theGolfApp's theme for the shared feedback report button and dialog (feedback-report.css, synced; don't
+ * edit that one), plus the Reports page (admin/feedback.html). Linked in each page head after style.css and
+ * feedback-report.css: style.css styles every button (clear background, border, padding, width 100%), so
+ * these files must come after it, and its button:hover/:focus rules (more specific) are undone below.
+ */
+
+/* Report button: bottom left, lined up with the footer's back-to-top button (bottom right, 2rem in). */
+.feedback-fab {
+  --feedback-fab-bg: #169179;
+  --feedback-fab-color: #fff;
+  --feedback-fab-border: #fff;
+  left: max(2rem, env(safe-area-inset-left, 0px));
+  bottom: calc(var(--baseline) * 5 + env(safe-area-inset-bottom, 0px));
+}
+
+/* The theme's button:hover/:focus/:active (dark background) and button+button margins beat .feedback-fab. */
+.feedback-fab:hover,
+.feedback-fab:focus,
+.feedback-fab:active {
+  background: var(--feedback-fab-bg);
+  color: var(--feedback-fab-color);
+  border-color: var(--feedback-fab-border);
+}
+
+.feedback-fab.feedback-fab {
+  margin: 0;
+}
+
+@media all and (min-width: 56.25em) {
+  .feedback-fab {
+    bottom: calc(var(--baseline) * 10 + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Above the account dialogs (10000), below brief messages on them (10050). */
+.feedback-dialog {
+  --feedback-accent: #169179;
+  --feedback-dialog-z: 10020;
+  background: rgba(23, 24, 30, 0.55);
+}
+
+.feedback-dialog .feedback-dialog__card {
+  width: min(32rem, 100%);
+}
+
+.feedback-dialog .account-dialog__label {
+  margin-bottom: 0.9rem;
+}
+
+.golf-feedback__label {
+  display: block;
+}
+
+/* Buttons, matching the account dialog's pill buttons. */
+.golf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0 1rem;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Undo the theme's button+button margins and button:hover/:focus colours. */
+.golf-btn.golf-btn {
+  width: auto;
+  margin: 0;
+}
+
+.golf-btn:hover,
+.golf-btn:focus,
+.golf-btn:active {
+  background: transparent;
+  border-color: #169179;
+  color: inherit;
+}
+
+.golf-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  pointer-events: auto;
+}
+
+.golf-btn--primary {
+  border-color: #169179;
+  background: #169179;
+  color: #fff;
+}
+
+.golf-btn--primary:hover,
+.golf-btn--primary:focus,
+.golf-btn--primary:active {
+  color: #fff;
+  border-color: #117463;
+  background: #117463;
+}
+
+.golf-btn--quiet {
+  border-color: transparent;
+  color: #169179;
+}
+
+.golf-btn--small {
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+}
+
+.golf-btn--danger {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+/* ---------- Reports page (admin/feedback.html) ---------- */
+
+.fb-page__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fb-page__select {
+  width: auto;
+  min-width: 11rem;
+  margin: 0;
+  padding: 0.4em 2.2em 0.4em 0.7em;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.fb-page__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fb-page__item {
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+
+.fb-page__item > button {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 10px;
+  background: var(--page-bg, #fff);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fb-page__item > button:hover,
+.fb-page__item > button:focus-visible {
+  border-color: #169179;
+}
+
+.fb-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #6b6e78;
+}
+
+.fb-page__desc {
+  margin: 0.3rem 0 0;
+  font-size: 0.95rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.fb-badge {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #eceef2;
+  color: #17181e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.fb-badge--bug { background: #fdecea; color: #a12a1f; }
+.fb-badge--idea { background: #e8f1fd; color: #1d4f91; }
+.fb-badge--new { background: #fff4d6; color: #7a5600; }
+.fb-badge--planned { background: #e8f1fd; color: #1d4f91; }
+.fb-badge--done { background: #e3f4ee; color: #0f6b58; }
+.fb-badge--declined,
+.fb-badge--duplicate { background: #eceef2; color: #5b5d66; }
+
+.fb-page__empty,
+.fb-page__more {
+  margin: 1rem 0;
+  text-align: center;
+}
+
+/* Report detail (in an account dialog) */
+.account-dialog__card.fb-detail {
+  width: min(44rem, 100%);
+}
+
+.fb-detail__desc {
+  white-space: pre-wrap;
+  margin: 0 0 1rem;
+}
+
+.fb-detail__section {
+  margin: 1rem 0 0;
+}
+
+.fb-detail__shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.fb-detail__shots img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  border: 1px solid var(--light, #cacbcf);
+  border-radius: 6px;
+}
+
+.fb-detail pre {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  padding: 0.6rem;
+  border-radius: 6px;
+  background: #f3f3f3;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fb-detail__review {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eceef2;
+}
+
+.fb-detail__reply {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #169179;
+  background: #f3f8f6;
+  white-space: pre-wrap;
+}
+
+/* account-dialog__label sets display:block, which would beat [hidden]. */
+.feedback-dialog [hidden],
+.fb-detail [hidden] {
+  display: none !important;
+}

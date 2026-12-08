@@ -241,3 +241,8 @@ body:has(.account-dialog) .brief-message {
   --brief-msg-z-index: 10050;
   z-index: 10050;
 }
+
+/* Header menu items for admins only (e.g. Reports); body.account-admin is set by account-session.js. */
+body:not(.account-admin) .nav-admin-only {
+  display: none !important;
+}

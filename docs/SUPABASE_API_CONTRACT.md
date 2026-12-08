@@ -111,3 +111,18 @@ These are enforced only when the function secret `GOLFAPP_ENFORCE_ROLES=1` is se
 - **Admin:** `createSociety`, `deleteSociety`, `saveCourse`, `updateCourse`, `deleteCourse`, `lookupCourseWithAi`, `saveAppSettings`.
 - **Open to everyone (unchanged):** all GET actions, and score entry (`saveScore`, `deleteScore`, `uploadScoreImage`,
   `removeScoreImage`, `analyzeScorecardImage`, `checkExistingScore`, `loadScores`). BGS depends on these.
+
+## Feedback reports
+
+Bug and idea reports from the report button (spec: `cursor-sites-shared/feedback/FEEDBACK_REPORT.md`; server:
+`supabase/functions/golfapp-api/feedback.ts`). All POST, checked always (not only with `GOLFAPP_ENFORCE_ROLES`).
+`societyId` is optional: when given, the report is tied to that society. Table `thegolfapp.feedback_reports`,
+pictures in the private bucket `thegolfapp-feedback`.
+
+| Action | Who | data | Returns |
+|---|---|---|---|
+| `submitFeedback` | admin (`mayReport`) | `{ kind: "bug"\|"idea", description, page, url, appVersion, context, pageText, images: [{ base64, mimeType }] }` | `{ id }`. Description ≤ 5,000 chars, context ≤ 30 KB as JSON, pageText ≤ 60 KB, ≤ 3 images of ≤ 1 MB, 30 reports an hour per account (429, `errorCode: "RATE_LIMITED"`). Secret URL parameters are removed. |
+| `listFeedback` | connected: own reports; admin: all (`mine: true` for own) | `{ status?: "all"\|"new"\|..., before?, limit? }` | `{ reports: [...], counts: { new, planned, done, declined, duplicate }, nextBefore, canReport, canReview }` |
+| `getFeedback` | the reporter, admin | `{ id }` | `{ report }` with `context`, `pageText` and `images: [{ url }]` (signed, 1 hour) |
+| `setFeedbackStatus` | admin | `{ id, status, reviewNote?, planRef?, duplicateOf? }` (`duplicateOf` required for `duplicate`) | `{ report }` |
+| `deleteFeedback` | admin; the reporter while `new` | `{ id }` | `{}` (deletes the pictures too) |

@@ -526,6 +526,7 @@
         '<li><a href="' + root + 'admin/courses.html">Courses</a></li>' +
         '<li><a href="' + root + 'admin/settings.html">Settings</a></li>' +
         '<li><a href="' + root + 'admin/accounts.html">Accounts</a></li>' +
+        '<li><a href="' + root + 'admin/feedback.html' + (sid ? '?societyId=' + encodeURIComponent(sid) : '') + '">Feedback reports</a></li>' +
         '</ul>';
     }
     html += '<ul class="account-menu__actions"><li><a href="#" class="js-account-sign-out">Sign out</a></li></ul>';

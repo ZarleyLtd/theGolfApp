@@ -12,6 +12,8 @@
     <title>Accounts</title>
     <meta name="description" content="User accounts: admins, captains and players across all societies." />
     <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="stylesheet" href="../assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="../assets/css/feedback.css" />
     <style>
       :root {
         --admin-primary: #2dc26b;
@@ -147,7 +149,7 @@
       .accounts-code__message { width: 100%; box-sizing: border-box; margin-bottom: 0.5em; font-size: 0.9em; }
     </style>
   </head>
-  <body class="page-template has-hero-banner">
+  <body class="page-template has-hero-banner" data-page="admin-accounts">
     <header class="top js-header">
       <span class="logo">
         <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
@@ -163,6 +165,7 @@
           <li><a href="courses.html" target="_self">Courses</a></li>
           <li><a href="settings.html" target="_self">Settings</a></li>
           <li><a href="accounts.html" target="_self">Accounts</a></li>
+          <li class="nav-admin-only"><a href="feedback.html" target="_self">Reports</a></li>
           <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
         </ul>
       </nav>
@@ -207,6 +210,8 @@
     <script src="../assets/js/utils/api-client.js"></script>
     <script src="../assets/js/utils/brief-message.js"></script>
     <script src="../assets/js/utils/account-session.js"></script>
+    <script src="../assets/js/config/feedback-config.js"></script>
+    <script src="../assets/js/components/feedback-report.js"></script>
     <script src="../assets/js/pages/admin-accounts.js"></script>
     <script defer="defer" src="../assets/js/scripts.min.js"></script>
     <script>

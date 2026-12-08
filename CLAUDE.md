@@ -62,3 +62,16 @@ GitHub issues labelled `edison` were filed in Edison, the ticket tracker. When a
 4. Comment a short summary of what changed and how to review it.
 5. When the round is on the PR, replace the `stage:working` label with `stage:review`, even if no code change was needed.
 6. If you're blocked, comment your question and replace `stage:working` with `stage:needs-input`.
+
+## Feedback reports
+
+The shared CursorSites report button (spec `../cursor-sites-shared/feedback/FEEDBACK_REPORT.md`; the `feedback-review` skill reviews the reports).
+
+- **Table:** `thegolfapp.feedback_reports` on Supabase project `yzyipxvlsoxfphwobfkb` (migration `20261208231600_thegolfapp_feedback_reports.sql`).
+- **Bucket:** `thegolfapp-feedback` (private; `<reportId>/<n>.jpg`).
+- **Tenant:** the society. `left join thegolfapp.societies s on s.society_id = r.society_id`, name `s.society_name`. A report from a page with an unknown society has `society_id` null and `context.requestedSocietyId`.
+- **Who may report:** admins only. `mayReport()` in `supabase/functions/golfapp-api/feedback.ts` and `canReport()` in `assets/js/config/feedback-config.js` must agree.
+- **Reports page:** `admin/feedback.html` + `assets/js/pages/feedback.js`, linked as **Reports** in the header menu for admins (`li.nav-admin-only`, hidden unless `body.account-admin`; in `components/header.html` and `components/admin-header.html`), and from the account menu (Admin → Feedback reports). Gated to connected accounts: reporters see their own, admins see all.
+- **Client files:** `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` and `assets/js/vendor/modern-screenshot.js` are synced by `../cursor-sites-shared/scripts/sync-ui.ps1`; never edit them here. The app's theme and Reports page styles are in `assets/css/feedback.css` (imported by `style.css`).
+- **Page → files** (`page` is `body[data-page]`): a root page `<name>` is `<name>.html` + `assets/js/pages/<name>.js` where that exists (`index`, `outings`, `leaderboard` keep their script inline); `admin-<name>` is `admin/<name>.html` (scripts: `admin-accounts`, `admin-settings`, `society-admin-*`, `feedback` in `assets/js/pages/`). Shared code is in `assets/js/utils/` and `assets/js/components/`.
+- **Local review files** go in `.feedback/` (git-ignored).

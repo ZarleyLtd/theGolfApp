@@ -25,7 +25,8 @@
     'group-score.html',
     'leaderboard.html',
     'all-results.html',
-    'handicap-history.html'
+    'handicap-history.html',
+    'feedback.html'
   ];
 
   function run() {

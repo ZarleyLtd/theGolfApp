@@ -13,6 +13,8 @@
     <meta name="description" content="Enter hole-by-hole scores for your playing group." />
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/account.css" />
+    <link rel="stylesheet" href="assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="assets/css/feedback.css" />
     <style>
       /* Elements below set display (flex etc.), which would otherwise beat the hidden attribute */
       .gs-wrapper [hidden] { display: none !important; }
@@ -297,7 +299,7 @@
     </style>
   </head>
 
-  <body class="page-template has-hero-banner">
+  <body class="page-template has-hero-banner" data-page="group-score">
     <header class="top js-header">
       <a class="logo" href="index.html">
         <img src="assets/images/TGA.png" alt="TGA" width="80" height="40">
@@ -326,6 +328,9 @@
           </li>
           <li>
             <a href="all-results.html" target="_self">All Results</a>
+          </li>
+          <li class="nav-admin-only">
+            <a href="admin/feedback.html" target="_self">Reports</a>
           </li>
           <li>
             <a href="#" class="js-account-chip" role="button">Connect</a>
@@ -455,6 +460,8 @@
     <script src="assets/js/components/jp-logo.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
     <script src="assets/js/utils/account-session.js"></script>
+    <script src="assets/js/config/feedback-config.js"></script>
+    <script src="assets/js/components/feedback-report.js"></script>
     <script src="assets/js/utils/preserve-society-param.js"></script>
     <script src="assets/js/pages/group-score.js"></script>
     <script src="assets/js/main.js"></script>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c3b72" />
+    <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+    <link rel="manifest" href="../manifest.json" />
+    <script src="../assets/js/utils/pwa.js"></script>
+    <title>Reports</title>
+    <meta name="description" content="Bug and idea reports sent from the app's report button." />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <link rel="stylesheet" href="../assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="../assets/css/feedback.css" />
+    <style>
+      :root {
+        --admin-primary: #2dc26b;
+        --admin-primary-hover: #25a85a;
+        --admin-border: #e0e0e0;
+        --admin-bg: #fafafa;
+      }
+      .content .entry-wrapper.content__entry {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+        width: auto;
+      }
+      .admin-container {
+        max-width: 1200px;
+        margin: 2em 0;
+        padding: 2em 0.25rem;
+      }
+      .btn {
+        padding: 0.4em 0.9em;
+        min-height: 2rem;
+        background: var(--admin-primary);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        display: inline-block;
+        box-sizing: border-box;
+      }
+      .btn:hover { background: var(--admin-primary-hover); }
+      .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+      .btn-secondary { background: #555; }
+      .btn-secondary:hover { background: #444; }
+      .btn-danger { background: #c0392b; }
+      .btn-danger:hover { background: #a93226; }
+      .admin-hero-top { margin-top: 0; position: relative; }
+      .alert { padding: 0.9em 1.2em; margin: 0 0 1em 0; border-radius: 6px; }
+      .alert-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+      .alert-error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+      .empty-state {
+        text-align: center;
+        padding: 2em;
+        color: #666;
+        background: var(--admin-bg);
+        border-radius: 8px;
+        border: 1px dashed var(--admin-border);
+      }
+    </style>
+  </head>
+  <body class="page-template has-hero-banner" data-page="admin-feedback">
+    <header class="top js-header">
+      <span class="logo">
+        <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
+      </span>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li><a href="societies.html" target="_self">Societies</a></li>
+          <li><a href="courses.html" target="_self">Courses</a></li>
+          <li><a href="settings.html" target="_self">Settings</a></li>
+          <li><a href="accounts.html" target="_self">Accounts</a></li>
+          <li class="nav-admin-only"><a href="feedback.html" target="_self">Reports</a></li>
+          <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
+        </ul>
+      </nav>
+    </header>
+    <div class="hero hero--banner admin-hero-top">
+      <figure class="hero__image">
+        <div class="hero__image-wrapper">
+          <img src="../assets/images/golfBanner.jpg" loading="eager" alt="Golf course" />
+        </div>
+      </figure>
+      <header class="hero__content hero__content--overlay">
+        <div class="wrapper">
+          <h1>Reports</h1>
+        </div>
+      </header>
+    </div>
+    <main class="page">
+      <article class="content">
+        <div class="entry-wrapper content__entry">
+          <div class="admin-container">
+            <div id="alertContainer"></div>
+            <section class="fb-page">
+              <p id="feedbackIntro">Bugs and ideas sent with the report button, newest first.</p>
+              <label class="fb-page__filter">Status <select id="feedbackStatus" class="fb-page__select"><option value="all">All</option></select></label>
+              <div id="feedbackList"><div class="empty-state">Loading reports...</div></div>
+              <p class="fb-page__more"><button type="button" id="feedbackMore" class="golf-btn" hidden>Show older reports</button></p>
+            </section>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <script src="../assets/js/config/app-config.js"></script>
+    <script src="../assets/js/utils/api-client.js"></script>
+    <script src="../assets/js/utils/brief-message.js"></script>
+    <script src="../assets/js/utils/account-session.js"></script>
+    <script src="../assets/js/config/feedback-config.js"></script>
+    <script src="../assets/js/components/feedback-report.js"></script>
+    <script src="../assets/js/pages/feedback.js"></script>
+    <script defer="defer" src="../assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
+    </script>
+  </body>
+</html>

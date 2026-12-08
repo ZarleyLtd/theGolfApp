@@ -13,6 +13,8 @@
     <meta name="description" id="page-description" content="View handicap adjustment history by player." />
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/account.css" />
+    <link rel="stylesheet" href="assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="assets/css/feedback.css" />
     <style>
       .hero-title-with-society { font-size: clamp(2rem, 2rem + 2vw, 4rem); }
       .hero-title-with-society h1 { font-size: 1em; margin: 0; }
@@ -36,7 +38,7 @@
       .loading { text-align: center; color: #666; padding: 1em; }
     </style>
   </head>
-  <body class="page-template has-hero-banner">
+  <body class="page-template has-hero-banner" data-page="handicap-history">
     <header class="top js-header">
       <a class="logo" href="index.html">
         <img src="assets/images/TGA.png" alt="TGA" width="80" height="40">
@@ -54,6 +56,7 @@
           <li><a href="group-score.html" target="_self">Enter Group Score</a></li>
           <li><a href="leaderboard.html" target="_self">Leaderboard</a></li>
           <li><a href="all-results.html" target="_self">All Results</a></li>
+          <li class="nav-admin-only"><a href="admin/feedback.html" target="_self">Reports</a></li>
           <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
         </ul>
       </nav>
@@ -131,6 +134,8 @@
     <script src="assets/js/components/jp-logo.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
     <script src="assets/js/utils/account-session.js"></script>
+    <script src="assets/js/config/feedback-config.js"></script>
+    <script src="assets/js/components/feedback-report.js"></script>
     <script src="assets/js/utils/preserve-society-param.js"></script>
   </body>
 </html>

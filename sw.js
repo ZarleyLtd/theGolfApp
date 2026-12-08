@@ -1,7 +1,7 @@
 // Installable app service worker (Edison-style). Precaches the app shell,
 // network-first for same-origin GET, cache fallback when offline.
 // Bump CACHE whenever SHELL changes or a page gains a JS/CSS file.
-var CACHE = 'thegolfapp-shell-v4';
+var CACHE = 'thegolfapp-shell-v5';
 var SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ var SHELL = [
   './scorecard.html',
   './admin/accounts.html',
   './admin/courses.html',
+  './admin/feedback.html',
   './admin/settings.html',
   './admin/societies.html',
   './admin/society-admin.html',
@@ -22,6 +23,8 @@ var SHELL = [
   './assets/css/account.css',
   './assets/css/brief-message.css',
   './assets/css/jp-logo.css',
+  './assets/css/feedback-report.css',
+  './assets/css/feedback.css',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -29,6 +32,7 @@ var SHELL = [
   './assets/js/scripts.min.js',
   './assets/js/config/app-config.js',
   './assets/js/config/sheets-config.js',
+  './assets/js/config/feedback-config.js',
   './assets/js/utils/pwa.js',
   './assets/js/utils/sheets-read.js',
   './assets/js/utils/api-client.js',
@@ -49,11 +53,13 @@ var SHELL = [
   './assets/js/utils/ai-models.js',
   './assets/js/utils/course-lookup-prompt.js',
   './assets/js/components/jp-logo.js',
+  './assets/js/components/feedback-report.js',
   './assets/js/components/editor-notes.js',
   './assets/js/components/next-outing.js',
   './assets/js/components/image-lightbox.js',
   './assets/js/components/scorecard-photo-upload.js',
   './assets/js/pages/all-results.js',
+  './assets/js/pages/feedback.js',
   './assets/js/pages/handicap-history.js',
   './assets/js/pages/scorecard.js',
   './assets/js/pages/group-score.js',

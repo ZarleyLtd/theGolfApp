@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { decode as base64Decode } from "https://deno.land/std@0.208.0/encoding/base64.ts";
 import * as Accounts from "./accounts.ts";
+import * as Feedback from "./feedback.ts";
 
 /** Private Storage bucket for golf-app scorecard photos (signed URLs only). */
 const IMAGE_BUCKET = "golf-scorecards";
@@ -2531,6 +2532,9 @@ Deno.serve(async (req: Request) => {
       };
       const accountResult = await dispatchAccountPost(ctx);
       if (accountResult !== undefined) return jsonResponse(accountResult);
+      if (Feedback.FEEDBACK_ACTIONS.has(action)) {
+        return jsonResponse(await Feedback.dispatchFeedback(sb, actor, action, societyId, data));
+      }
       guardPost(ctx);
       const result = await dispatchPost(ctx);
       return jsonResponse(result);
@@ -2542,6 +2546,7 @@ Deno.serve(async (req: Request) => {
       const payload: Record<string, unknown> = { success: false, error: message };
       if (err.status === 401) payload.errorCode = "AUTH_REQUIRED";
       if (err.status === 403) payload.errorCode = "FORBIDDEN";
+      if (err.status === 429) payload.errorCode = "RATE_LIMITED";
       return jsonResponse(payload, err.status);
     }
     return jsonResponse({ success: false, error: message }, 500);

@@ -10,6 +10,8 @@
 var MASTER_ADMIN_ACTIONS = ['createSociety', 'updateSociety', 'deleteSociety', 'getAllSocieties', 'getCourses', 'saveCourse', 'updateCourse', 'deleteCourse', 'lookupCourseWithAi', 'getAppSettings', 'saveAppSettings', 'listAiModels'];
 // Account actions (utils/account-session.js) that work without a current society
 MASTER_ADMIN_ACTIONS.push('previewInvite', 'registerAccount', 'connectAccount', 'whoAmI', 'signOut', 'resetPassword', 'redeemInvite', 'issueInvite', 'listAccounts', 'setAccountAdmin', 'setAccountDisabled');
+// Feedback reports (config/feedback-config.js, admin/feedback.html): the society is optional
+MASTER_ADMIN_ACTIONS.push('submitFeedback', 'listFeedback', 'getFeedback', 'setFeedbackStatus', 'deleteFeedback');
 
 const ApiClient = {
   /**
