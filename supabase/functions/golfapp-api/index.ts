@@ -776,6 +776,8 @@ function guardPost(ctx: ApiContext) {
       ? String(data.societyId || societyId || "").trim().toLowerCase()
       : societyId;
     Accounts.requireCaptain(actor ?? null, target);
+    // The website decides where invite links send players, so only an admin may change it.
+    if (action === "updateSociety" && data.websiteUrl != null) Accounts.requireAdmin(actor ?? null);
   }
 }
 
@@ -1719,6 +1721,7 @@ async function getAllSocieties(sb: ReturnType<typeof createClient>) {
       status: row.status,
       createdDate: row.created_date ? toDateString(row.created_date) : "",
       captainsNotes: row.captains_notes || "",
+      websiteUrl: row.website_url || "",
     })),
   };
 }
@@ -1742,6 +1745,7 @@ async function getSociety(sb: ReturnType<typeof createClient>, societyId: string
       status: data.status,
       createdDate: data.created_date ? toDateString(data.created_date) : "",
       captainsNotes: data.captains_notes || "",
+      websiteUrl: data.website_url || "",
     },
   };
 }
@@ -2228,6 +2232,7 @@ async function dispatchPost(ctx: ApiContext) {
       status: String(data.status || ""),
       created_date: toDateString(new Date()),
       captains_notes: String(data.captainsNotes || ""),
+      website_url: Accounts.normalizeWebsiteUrl(data.websiteUrl) || null,
     });
     if (error) throw new Error(error.message);
     return { success: true };
@@ -2253,6 +2258,9 @@ async function dispatchPost(ctx: ApiContext) {
     }
     if (data.captainsNotes != null) {
       updates.captains_notes = String(data.captainsNotes);
+    }
+    if (data.websiteUrl != null) {
+      updates.website_url = Accounts.normalizeWebsiteUrl(data.websiteUrl) || null;
     }
     const { error } = await sb
       .from("societies")

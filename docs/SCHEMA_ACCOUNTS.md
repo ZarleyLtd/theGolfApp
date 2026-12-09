@@ -43,3 +43,9 @@ RLS is enabled with no policies, so only the Edge Function (service role) can re
    its societies and players and to Link / Unlink, *Make captain* / *Make player* per society, issue a reset code,
    *Make admin*, or disable it.
 4. When captains are set up, turn the role checks on.
+
+## Society websites
+
+`societies.website_url` (migration `20261209200350_society_website_url.sql`) names a society's own site, such as BGS
+for `botanic`. When it is set, player invite links and player reset-code messages send people there instead of
+theGolfApp; captains and admins keep using theGolfApp. See *Society websites* in `SUPABASE_API_CONTRACT.md`.

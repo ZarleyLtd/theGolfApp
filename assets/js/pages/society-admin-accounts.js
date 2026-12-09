@@ -85,9 +85,13 @@
 
   /* ---------- one-time code display ---------- */
 
-  /** The invite link: opens Register with the code filled in, or links an account that is already connected. */
-  function inviteLink(code) {
+  /**
+   * The invite link: opens Register with the code filled in, or links an account that is already connected.
+   * When the society has its own website (res.websiteUrl, player invites only), the link goes there instead.
+   */
+  function inviteLink(code, websiteUrl) {
     try {
+      if (websiteUrl) return new URL('?invite=' + encodeURIComponent(code), websiteUrl).href;
       return new URL('../index.html?societyId=' + encodeURIComponent(state.societyId) +
         '&invite=' + encodeURIComponent(code), global.location.href).href;
     } catch (e) {
@@ -97,7 +101,8 @@
 
   function codeHtml(res, playerName) {
     var societyName = (document.getElementById('societyName') || {}).textContent || state.societyId;
-    var message = 'You\'re invited to join ' + societyName + ' on theGolfApp. Tap this link: ' + inviteLink(res.code) +
+    var where = res.websiteUrl ? '' : ' on theGolfApp';
+    var message = 'You\'re invited to join ' + societyName + where + '. Tap this link: ' + inviteLink(res.code, res.websiteUrl) +
       ' — new to the app? Choose a nickname and password. Already have an account? Connect with it.' +
       ' (Or enter invite code ' + res.code + ' under Connect → Register.)';
     return '<div class="accounts-code">' +
