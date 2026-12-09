@@ -9,6 +9,13 @@ This directory contains reusable HTML components for the Snooker League website.
 
 Contains the site header with logo and navigation menu. The active navigation item is set dynamically by `nav-active.js`, so no `active` class should be hardcoded in navigation items.
 
+**Menu order** (the same in `header.html` and `admin-header.html`): the society links (`li.nav-society`), the nickname (`.js-account-chip`), then for admins only a divider (`li.navbar__divider`) and Societies, Courses, Settings, Accounts, Reports (`li.nav-admin-only`, hidden unless `body.account-admin`). Styles are in `assets/css/account.css`.
+
+### `admin-header.html`
+**Location in pages:** After the opening `<body>` tag of the master admin pages in `admin/`
+
+The same menu as `header.html` with `../` paths. See the comment at the top of the file.
+
 ### `footer.html`
 **Location in pages:** Before the scripts section (after closing `</main>` tag or before closing `</body>` tag if no main)
 

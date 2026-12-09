@@ -552,12 +552,19 @@
           </span>
         </button>
         <ul class="navbar__menu">
-          <li><a href="societies.html" target="_self">Societies</a></li>
-          <li><a href="courses.html" target="_self">Courses</a></li>
-          <li><a href="settings.html" target="_self">Settings</a></li>
-          <li><a href="accounts.html" target="_self">Accounts</a></li>
-          <li class="nav-admin-only"><a href="feedback.html" target="_self">Reports</a></li>
+          <li class="nav-society"><a href="../index.html" target="_self">Home</a></li>
+          <li class="nav-society"><a href="../outings.html" target="_self">Outings</a></li>
+          <li class="nav-society"><a href="../scorecard.html" target="_self">Scorecard</a></li>
+          <li class="nav-society"><a href="../group-score.html" target="_self">Enter Group Score</a></li>
+          <li class="nav-society"><a href="../leaderboard.html" target="_self">Leaderboard</a></li>
+          <li class="nav-society"><a href="../all-results.html" target="_self">All Results</a></li>
           <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
+          <li class="nav-admin-only navbar__divider" aria-hidden="true"></li>
+          <li class="nav-admin-only"><a href="societies.html" target="_self">Societies</a></li>
+          <li class="nav-admin-only"><a href="courses.html" target="_self">Courses</a></li>
+          <li class="nav-admin-only"><a href="settings.html" target="_self">Settings</a></li>
+          <li class="nav-admin-only"><a href="accounts.html" target="_self">Accounts</a></li>
+          <li class="nav-admin-only"><a href="feedback.html" target="_self">Reports</a></li>
         </ul>
       </nav>
     </header>
@@ -664,6 +671,8 @@
     <script src="../assets/js/utils/account-session.js"></script>
     <script src="../assets/js/config/feedback-config.js"></script>
     <script src="../assets/js/components/feedback-report.js"></script>
+    <script src="../assets/js/utils/nav-active.js"></script>
+    <script src="../assets/js/utils/preserve-society-param.js"></script>
     <script src="../assets/js/utils/formatters.js"></script>
     <script>
       let societies = [];

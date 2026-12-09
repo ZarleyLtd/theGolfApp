@@ -520,15 +520,7 @@
     var addLabel = (acc.societies && acc.societies.length) ? 'Add another society' : 'Add a society';
     html += '<li><a href="#" class="js-account-add-society">' + addLabel + ' (invite code)</a></li>';
     html += '</ul>';
-    if (acc.isAdmin) {
-      html += '<p class="account-menu__heading">Admin</p><ul class="account-menu__actions">' +
-        '<li><a href="' + root + 'admin/societies.html">Manage societies</a></li>' +
-        '<li><a href="' + root + 'admin/courses.html">Courses</a></li>' +
-        '<li><a href="' + root + 'admin/settings.html">Settings</a></li>' +
-        '<li><a href="' + root + 'admin/accounts.html">Accounts</a></li>' +
-        '<li><a href="' + root + 'admin/feedback.html' + (sid ? '?societyId=' + encodeURIComponent(sid) : '') + '">Feedback reports</a></li>' +
-        '</ul>';
-    }
+    // Admin links (Societies, Courses, Settings, Accounts, Reports) are in the header menu, after the nickname.
     html += '<ul class="account-menu__actions"><li><a href="#" class="js-account-sign-out">Sign out</a></li></ul>';
     var form = openDialog({ title: 'Connected as ' + acc.handle, body: html });
     form.classList.add('account-menu');

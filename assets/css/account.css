@@ -1,7 +1,8 @@
 /* Connect-style user accounts: nav chip, dialogs, account menu, page gate (utils/account-session.js). */
 
-/* Keep Connect usable even when society links are disabled. */
-body.society-invalid .navbar__menu a.js-account-chip {
+/* Keep Connect and the admin links usable even when society links are disabled. */
+body.society-invalid .navbar__menu a.js-account-chip,
+body.society-invalid .navbar__menu .nav-admin-only a {
   pointer-events: auto;
   opacity: 1;
   cursor: pointer;
@@ -242,7 +243,36 @@ body:has(.account-dialog) .brief-message {
   z-index: 10050;
 }
 
-/* Header menu items for admins only (e.g. Reports); body.account-admin is set by account-session.js. */
-body:not(.account-admin) .nav-admin-only {
+/*
+ * Header menu: society links, the nickname, then for admins a divider and the admin links (Reports last).
+ * body.account-admin is set by account-session.js; body.nav-no-society by preserve-society-param.js on
+ * admin pages with no society to link to.
+ */
+body:not(.account-admin) .nav-admin-only,
+body.nav-no-society .nav-society {
   display: none !important;
+}
+
+/* Divider: a thin vertical line in the wide header, a short horizontal line in the phone menu. */
+.navbar .navbar__menu li.navbar__divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.35em 0.5rem;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+body.has-hero-banner .top.sticky .navbar__menu li.navbar__divider {
+  background: var(--light, #cacbcf);
+  box-shadow: none;
+}
+
+.navbar_mobile_overlay .navbar__menu li.navbar__divider {
+  width: 60% !important;
+  max-width: 14rem;
+  height: 1px;
+  margin: 0.75rem auto !important;
+  background: var(--light, #cacbcf) !important;
+  box-shadow: none !important;
 }
