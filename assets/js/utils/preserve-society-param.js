@@ -39,7 +39,8 @@
       try {
         var url = new URL(href, window.location.href);
         url.searchParams.set('societyId', sid);
-        a.setAttribute('href', filename + (url.search ? url.search : ''));
+        // Keep the folder (admin/feedback.html): only the query changes.
+        a.setAttribute('href', path + (url.search ? url.search : ''));
       } catch (e) {}
     });
   }
