@@ -634,6 +634,13 @@
                    placeholder="e.g., John Doe">
           </div>
 
+          <div class="form-group">
+            <label for="websiteUrl">Society Website</label>
+            <input type="url" id="websiteUrl"
+                   placeholder="e.g., https://example.github.io/society/">
+            <small style="display: block; margin-top: 0.5em; color: #666;">Optional. When set, player invites and reset codes send players to this site instead of theGolfApp. The site must handle invite links.</small>
+          </div>
+
           <div class="form-row form-row--half">
             <div class="form-group">
               <label for="numberOfPlayers"># Players</label>
@@ -872,6 +879,7 @@
         document.getElementById('contactPerson').value = decodeFormSpaces(society.contactPerson) || '';
         document.getElementById('numberOfPlayers').value = society.numberOfPlayers || 0;
         document.getElementById('numberOfOutings').value = society.numberOfOutings || 0;
+        document.getElementById('websiteUrl').value = society.websiteUrl || '';
         document.getElementById('societyFormDelete').style.display = 'inline-block';
         const modal = document.getElementById('societyModal');
         modal.classList.add('is-open');
@@ -939,7 +947,8 @@
           societyName: societyName,
           contactPerson: contactPerson,
           numberOfPlayers: numberOfPlayers,
-          numberOfOutings: numberOfOutings
+          numberOfOutings: numberOfOutings,
+          websiteUrl: document.getElementById('websiteUrl').value.trim()
         };
 
         submitBtn.disabled = true;

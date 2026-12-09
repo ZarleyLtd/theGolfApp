@@ -123,9 +123,13 @@
   /* ---------- account dialog ---------- */
 
   function codeHtml(res) {
-    var link = '';
-    try { link = new URL('../index.html', global.location.href).href; } catch (e) {}
-    var message = 'Your theGolfApp password reset code is ' + res.code + ' (nickname: ' + res.handle + '). Open ' + link +
+    // A player whose society has its own website (res.websiteUrl) resets the password there.
+    var link = res.websiteUrl || '';
+    if (!link) {
+      try { link = new URL('../index.html', global.location.href).href; } catch (e) {}
+    }
+    var message = 'Your ' + (res.websiteUrl ? '' : 'theGolfApp ') + 'password reset code is ' + res.code +
+      ' (nickname: ' + res.handle + '). Open ' + link +
       ', tap Connect → Forgot password, and enter it within 24 hours.';
     return '<div class="accounts-code"><p><strong>Reset code</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
       '<p class="accounts-code__value">' + esc(res.code) + '</p>' +

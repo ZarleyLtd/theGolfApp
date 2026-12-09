@@ -222,6 +222,56 @@ async function accountSummary(sb: Sb, accountId: string) {
   };
 }
 
+/* ---------- society websites ---------- */
+
+/**
+ * Cleans a society website URL for storage: "" (none) or an https URL ending in "/" when it names a folder,
+ * so `new URL("?invite=...", url)` lands on the site's home page.
+ */
+export function normalizeWebsiteUrl(value: unknown): string {
+  const raw = str(value);
+  if (!raw) return "";
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch (_e) {
+    throw new ApiError("Website must be a full address, such as https://example.com/");
+  }
+  if (url.protocol !== "https:") throw new ApiError("Website must start with https://");
+  url.search = "";
+  url.hash = "";
+  const last = url.pathname.split("/").pop() || "";
+  if (last && !last.includes(".")) url.pathname += "/";
+  return url.href;
+}
+
+/** Website URLs by society id, for the societies that have one. */
+async function societyWebsites(sb: Sb, societyIds: string[]) {
+  const sites = new Map<string, string>();
+  if (!societyIds.length) return sites;
+  const { data, error } = await sb.from("societies").select("society_id, website_url").in("society_id", societyIds);
+  check(error);
+  for (const s of data || []) {
+    const url = String(s.website_url || "").trim();
+    if (url) sites.set(String(s.society_id), url);
+  }
+  return sites;
+}
+
+/**
+ * Where a reset-code message should send this account: its societies' website when it is a player (not a
+ * captain or admin) and every linked society has the same one (for example a Botanic-only player goes to BGS);
+ * otherwise "" (theGolfApp).
+ */
+async function websiteForAccount(sb: Sb, account: { id: unknown; is_admin?: unknown }) {
+  if (account.is_admin === true) return "";
+  const memberships = await loadMemberships(sb, String(account.id));
+  if (!memberships.length || memberships.some((m) => m.role === "captain")) return "";
+  const sites = await societyWebsites(sb, memberships.map((m) => m.societyId));
+  const urls = new Set(memberships.map((m) => sites.get(m.societyId) || ""));
+  return urls.size === 1 ? [...urls][0]! : "";
+}
+
 /* ---------- invites ---------- */
 
 async function findPendingInvite(sb: Sb, code: string, purpose: "invite" | "reset") {
@@ -513,7 +563,14 @@ export async function issueInvite(sb: Sb, actor: Actor | null, societyIdCtx: str
       expires_at: expiresAt.toISOString(),
     });
     check(error);
-    return { success: true, code, purpose: "reset", handle: target.handle, expiresAt: expiresAt.toISOString() };
+    return {
+      success: true,
+      code,
+      purpose: "reset",
+      handle: target.handle,
+      expiresAt: expiresAt.toISOString(),
+      websiteUrl: await websiteForAccount(sb, target),
+    };
   }
 
   if (purpose !== "invite") throw new ApiError("purpose must be invite or reset");
@@ -574,6 +631,8 @@ export async function issueInvite(sb: Sb, actor: Actor | null, societyIdCtx: str
     role,
     makeAdmin,
     expiresAt: expiresAt.toISOString(),
+    // Players go to the society's own site; captains and admins manage the society here.
+    websiteUrl: role === "player" && !makeAdmin ? (await societyWebsites(sb, [societyId])).get(societyId) || "" : "",
   };
 }
 

@@ -63,7 +63,7 @@ Minimum return expectations used by UI:
 
 ## Canonical objects
 
-- `Society`: `societyId`, `societyName`, `contactPerson`, `numberOfPlayers`, `numberOfOutings`, `status`, `createdDate`, `captainsNotes`
+- `Society`: `societyId`, `societyName`, `contactPerson`, `numberOfPlayers`, `numberOfOutings`, `status`, `createdDate`, `captainsNotes`, `websiteUrl` (optional https URL of the society's own site, `""` when none; see *Society websites* below)
 - `Player`: `playerId`, `playerName`, `handicap`, `visitor` (boolean; `true` = visitor/guest, default `false`)
 - `Outing`: `outingId`, `date`, `time`, `courseName`, `comps` (see [VISITOR_LEADERBOARD_ENCODING.md](./VISITOR_LEADERBOARD_ENCODING.md) for `comps` and society `status` visitor encoding used by leaderboard clients)
 - `Course`: `courseName`, `parIndx`, `courseURL`, `courseMaploc`, `clubName`, `courseImage`
@@ -87,7 +87,7 @@ Account summary (`account`): `{ id, handle, isAdmin, societies: [{ societyId, so
 | `signOut` | connected | — | `{}` |
 | `resetPassword` | anyone | `{ handle, resetCode, newPassword }` | `{}` (revokes all sessions) |
 | `redeemInvite` | connected | `{ inviteCode }` | `{ account }` (adds the invite's society link and/or admin rights) |
-| `issueInvite` | captain / admin | invite: `{ purpose: "invite", playerId, role }` (role `captain` needs admin); admin invite: `{ purpose: "invite", makeAdmin: true }` (admin); reset: `{ purpose: "reset", accountId }` (captain for non-admin accounts in their society, or admin) | `{ code, purpose, expiresAt, ... }`. The code is only returned here. |
+| `issueInvite` | captain / admin | invite: `{ purpose: "invite", playerId, role }` (role `captain` needs admin); admin invite: `{ purpose: "invite", makeAdmin: true }` (admin); reset: `{ purpose: "reset", accountId }` (captain for non-admin accounts in their society, or admin) | `{ code, purpose, expiresAt, websiteUrl, ... }`. The code is only returned here. `websiteUrl` is where the message should send the person (`""` = theGolfApp). |
 | `revokeInvite` | captain / admin | `{ inviteId }` | `{}` |
 | `listSocietyAccounts` | captain / admin | — (uses `societyId`) | `{ players: [{ playerId, playerName, account }], invites: [...] }` |
 | `unlinkAccount` | captain / admin | `{ accountId }` (unlinking a captain needs admin) | `{}` |
@@ -101,11 +101,24 @@ In the UI, invites are only issued from **Edit Player** in `admin/society-admin.
 *Make captain* and admins with *Make admin*, both in the account dialog on `admin/accounts.html`. The API still accepts captain and admin invites (used for bootstrapping).
 Invite codes last 30 days; reset codes last 24 hours. Issuing a new invite for a player retires that player's older pending invite.
 
+### Society websites
+
+A society can have its own website (`societies.website_url`, edited by an admin on `admin/societies.html`; BGS is the
+site for `botanic`). That site calls this API directly with `societyId` fixed, so its players' accounts are ordinary
+theGolfApp accounts. When it is set:
+
+- `issueInvite` for a **player** invite returns `websiteUrl`, and the invite link becomes `<websiteUrl>?invite=<code>`
+  instead of theGolfApp's. Captain and admin invites still use theGolfApp.
+- `issueInvite` for a **reset** returns `websiteUrl` when the account is a player (not an admin, no captain role) and all
+  its societies share that one website, so the message sends them there.
+- The site must handle `?invite=<code>` and offer Connect → Forgot password.
+- Players can still connect on theGolfApp; nothing sends them there.
+
 ### Role checks on existing POST actions
 
 These are enforced only when the function secret `GOLFAPP_ENFORCE_ROLES=1` is set.
 
-- **Captain of the target society, or admin:** `updateSociety` (target = `data.societyId`), `savePlayer`, `updatePlayer`,
+- **Captain of the target society, or admin:** `updateSociety` (target = `data.societyId`; changing `websiteUrl` needs admin), `savePlayer`, `updatePlayer`,
   `deletePlayer`, `saveOuting`, `updateOuting`, `deleteOuting`, `saveOutingTeam`, `saveHandicapRules`,
   `saveHandicapAdjustment`, `applyOutingAdjustments`, `mergeScores`, `importHistoricalAdjustments`, `generateOutingReport`.
 - **Admin:** `createSociety`, `deleteSociety`, `saveCourse`, `updateCourse`, `deleteCourse`, `lookupCourseWithAi`, `saveAppSettings`.
