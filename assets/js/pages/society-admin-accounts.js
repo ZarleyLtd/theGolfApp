@@ -85,9 +85,11 @@
 
   /* ---------- one-time code display ---------- */
 
-  function siteLink() {
+  /** The invite link: opens Register with the code filled in, or links an account that is already connected. */
+  function inviteLink(code) {
     try {
-      return new URL('../index.html?societyId=' + encodeURIComponent(state.societyId), global.location.href).href;
+      return new URL('../index.html?societyId=' + encodeURIComponent(state.societyId) +
+        '&invite=' + encodeURIComponent(code), global.location.href).href;
     } catch (e) {
       return '';
     }
@@ -95,13 +97,13 @@
 
   function codeHtml(res, playerName) {
     var societyName = (document.getElementById('societyName') || {}).textContent || state.societyId;
-    var message = 'Your theGolfApp invite code for ' + societyName + ' is ' + res.code +
-      '. Open ' + siteLink() + ', tap Connect → Register, and choose a nickname and password.' +
-      ' Already registered? Tap your nickname → Add another society instead.';
+    var message = 'You\'re invited to join ' + societyName + ' on theGolfApp. Tap this link: ' + inviteLink(res.code) +
+      ' — new to the app? Choose a nickname and password. Already have an account? Connect with it.' +
+      ' (Or enter invite code ' + res.code + ' under Connect → Register.)';
     return '<div class="accounts-code">' +
       '<p><strong>Invite for ' + esc(playerName) + '</strong> — shown once, expires ' + esc(fmtDate(res.expiresAt)) + '</p>' +
       '<p class="accounts-code__value">' + esc(res.code) + '</p>' +
-      '<textarea readonly rows="3" class="accounts-code__message">' + esc(message) + '</textarea>' +
+      '<textarea readonly rows="4" class="accounts-code__message">' + esc(message) + '</textarea>' +
       '<button type="button" class="btn btn-small" data-act="copy">Copy message</button>' +
       '</div>';
   }

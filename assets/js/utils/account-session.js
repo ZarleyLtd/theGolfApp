@@ -22,6 +22,8 @@
   var dialog = null;
   var onKeyDown = null;
   var readyPromise = null;
+  /** From an invite link: { code, invite (previewInvite shape) } until it is used or set aside. */
+  var pendingInvite = null;
 
   /* ---------- storage ---------- */
 
@@ -207,6 +209,21 @@
     return rootPath() + page + '?societyId=' + encodeURIComponent(societyId);
   }
 
+  /** The society's society-in-path segment of this page's URL (/theGolfApp/<id>/), or ''. */
+  function pathSocietyId() {
+    return (typeof AppConfig !== 'undefined' && AppConfig.parseSocietyIdFromPath && AppConfig.parseSocietyIdFromPath()) || '';
+  }
+
+  /** URL of a society's Home page from this page. */
+  function homeUrl(societyId) {
+    var fromPath = !rootPath() && pathSocietyId();
+    if (fromPath) {
+      return (global.location.pathname || '').replace('/' + fromPath + '/', '/' + encodeURIComponent(societyId) + '/')
+        .replace(/\/[^/]*$/, '/index.html');
+    }
+    return societyUrl('index.html', societyId);
+  }
+
   /** URL of the current page for another society (falls back to Home). */
   function switchUrl(societyId) {
     var path = global.location.pathname || '';
@@ -215,13 +232,10 @@
       if (file === 'society-admin.html' && isCaptainOf(societyId)) {
         return 'society-admin.html?societyId=' + encodeURIComponent(societyId);
       }
-      return societyUrl('index.html', societyId);
+      return homeUrl(societyId);
     }
-    var fromPath = typeof AppConfig !== 'undefined' && AppConfig.parseSocietyIdFromPath && AppConfig.parseSocietyIdFromPath();
-    if (fromPath) {
-      return path.replace('/' + fromPath + '/', '/' + encodeURIComponent(societyId) + '/').replace(/\/[^/]*$/, '/index.html');
-    }
-    return (PUBLIC_PAGES.indexOf(file) !== -1 ? file : 'index.html') + '?societyId=' + encodeURIComponent(societyId);
+    if (pathSocietyId() || PUBLIC_PAGES.indexOf(file) === -1) return homeUrl(societyId);
+    return file + '?societyId=' + encodeURIComponent(societyId);
   }
 
   function lastSocietyId() {
@@ -276,7 +290,8 @@
 
   /**
    * Open a modal card. opts: { title, headerAside (html, right of the title), body (html), submitLabel,
-   *   onSubmit(form, btn) -> Promise, footer (html), className (extra class on the card) }
+   *   onSubmit(form, btn) -> Promise, footer (html), className (extra class on the card),
+   *   hideCancel (no Cancel/Close button; Escape and the backdrop still close it) }
    */
   function openDialog(opts) {
     closeDialog();
@@ -295,7 +310,7 @@
       '<div class="account-dialog__body">' + (opts.body || '') + '</div>' +
       '<p class="account-dialog__error" role="alert" hidden></p>' +
       '<div class="account-dialog__actions">' +
-      '<button type="button" class="account-dialog__cancel">' + (opts.submitLabel ? 'Cancel' : 'Close') + '</button>' +
+      (opts.hideCancel ? '' : '<button type="button" class="account-dialog__cancel">' + (opts.submitLabel ? 'Cancel' : 'Close') + '</button>') +
       (opts.submitLabel ? '<button type="submit" class="account-dialog__submit">' + esc(opts.submitLabel) + '</button>' : '') +
       '</div>' +
       (opts.footer ? '<div class="account-dialog__footer">' + opts.footer + '</div>' : '') +
@@ -303,7 +318,8 @@
     document.body.appendChild(dialog);
     var form = dialog.querySelector('form');
     var submitBtn = dialog.querySelector('.account-dialog__submit');
-    dialog.querySelector('.account-dialog__cancel').addEventListener('click', closeDialog);
+    var cancelBtn = dialog.querySelector('.account-dialog__cancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', closeDialog);
     dialog.addEventListener('mousedown', function (ev) {
       if (ev.target === dialog) closeDialog();
     });
@@ -362,9 +378,14 @@
   }
 
   function openConnect() {
+    var pending = pendingInvite;
     var form = openDialog({
       title: 'Connect',
       body:
+        (pending && pending.invite
+          ? '<p class="account-dialog__invite">Invite: ' + describeInvite(pending.invite) +
+            ' Connect to link your account, or tap Register new user if you don\'t have one yet.</p>'
+          : '') +
         field('handle', 'Nickname', 'text', 'username', ' maxlength="20"') +
         field('password', 'Password', 'password', 'current-password', ' maxlength="72"'),
       headerAside: '<a href="#" data-account-open="register">Or Register new user</a>',
@@ -375,6 +396,7 @@
           .then(function (res) {
             store(res.sessionToken, res.account);
             closeDialog();
+            if (pendingInvite) return redeemPendingInvite();
             if (openSocietiesIfNoSociety(res.account)) return;
             brief('Connected as ' + res.account.handle, document.querySelector('.js-account-chip'));
           });
@@ -394,10 +416,25 @@
     return text + '.';
   }
 
-  function wireInvitePreview(form) {
+  /** "to <b>John Power</b> in <b>Botanic</b>" for an invite (previewInvite shape). */
+  function inviteTarget(inv) {
+    if (!inv || !inv.societyId) return '';
+    return (inv.playerName ? 'to <strong>' + esc(inv.playerName) + '</strong> ' : '') +
+      'in <strong>' + esc(inv.societyName || inv.societyId) + '</strong>';
+  }
+
+  /** Fill the invite code (e.g. from an invite link) and show what it is for. */
+  function wireInvitePreview(form, code) {
     var input = form.elements.inviteCode;
     var out = form.querySelector('.account-dialog__invite');
     var lastCode = '';
+    if (code) {
+      input.value = code;
+      if (pendingInvite && pendingInvite.code === code && pendingInvite.invite) {
+        lastCode = code;
+        out.innerHTML = describeInvite(pendingInvite.invite);
+      }
+    }
     function preview() {
       var code = String(input.value || '').trim();
       if (!code || code === lastCode) return;
@@ -413,7 +450,8 @@
     });
   }
 
-  function openRegister() {
+  function openRegister(code) {
+    if (!code && pendingInvite) code = pendingInvite.code;
     var form = openDialog({
       title: 'Register',
       body:
@@ -434,12 +472,14 @@
         }).then(function (res) {
           store(res.sessionToken, res.account);
           closeDialog();
+          var inv = pendingInvite && pendingInvite.code === val(f, 'inviteCode') ? pendingInvite.invite : null;
+          if (inv) return showInviteWelcome(inv, res.account);
           if (openSocietiesIfNoSociety(res.account)) return;
           brief('Welcome, ' + res.account.handle, document.querySelector('.js-account-chip'));
         });
       }
     });
-    wireInvitePreview(form);
+    wireInvitePreview(form, code);
     wireLinks(form);
   }
 
@@ -487,6 +527,118 @@
       }
     });
     wireInvitePreview(form);
+  }
+
+  /* ---------- invite links (?invite=<code>) ---------- */
+
+  /**
+   * An invite link opens Connect: connecting links that account as the invite says, and Register new
+   * user opens Register with the code filled in. Someone already connected gets a one-tap confirmation
+   * ("Not me" signs out and starts again), so the wrong account on a shared phone is never linked
+   * silently. Then a welcome message, and on to the invite's society's Home page.
+   */
+  function openInviteFromLink() {
+    var url;
+    try { url = new URL(global.location.href); } catch (e) { return; }
+    var code = String(url.searchParams.get('invite') || '').trim();
+    if (!code) return;
+    // Take the code out of the address so a reload, bookmark or history entry doesn't hold it.
+    url.searchParams.delete('invite');
+    try { global.history.replaceState(null, '', url.pathname + url.search + url.hash); } catch (e) {}
+    var linkSocietyId = String(url.searchParams.get('societyId') || '').trim().toLowerCase();
+
+    ready()
+      .then(function () { return post('previewInvite', { inviteCode: code }); })
+      .then(function (res) {
+        pendingInvite = { code: code, invite: res.invite || {} };
+        if (isSignedIn()) confirmInvite();
+        else openConnect();
+      })
+      .catch(function (err) {
+        // Opened again after it was used: nothing to do if this account is already in that society.
+        if (linkSocietyId && membership(linkSocietyId)) return;
+        showInviteProblem((err && err.message) || 'Invite code not recognised');
+      });
+  }
+
+  /** Already connected: link this account as the invite says, after one tap. */
+  function confirmInvite() {
+    var inv = pendingInvite.invite;
+    var acc = account();
+    var mine = inv.societyId ? membership(inv.societyId) : null;
+    if (mine && inv.playerId && String(mine.playerId) === String(inv.playerId)) {
+      // An admin linked this player already: the account is in; just welcome them.
+      pendingInvite = null;
+      return showInviteWelcome(inv, acc);
+    }
+    var what = inv.societyId ? 'Link your account <strong>' + esc(acc.handle) + '</strong> ' + inviteTarget(inv) +
+        (inv.role === 'captain' ? ' as Captain' : '') + (inv.makeAdmin ? ', with admin access' : '') + '?'
+      : 'Give your account <strong>' + esc(acc.handle) + '</strong> admin access?';
+    var form = openDialog({
+      title: inv.societyId ? 'Join ' + (inv.societyName || inv.societyId) : 'Admin invite',
+      body: '<p>' + what + '</p>',
+      submitLabel: 'Yes, link me',
+      footer: '<a href="#" class="js-invite-not-me">Not ' + esc(acc.handle) + '? Use another account</a>',
+      onSubmit: function () {
+        return redeemPendingInvite(true);
+      }
+    });
+    form.querySelector('.js-invite-not-me').addEventListener('click', function (e) {
+      e.preventDefault();
+      signOut();
+      openConnect();
+    });
+  }
+
+  /**
+   * Redeem the pending invite for the connected account. inDialog: errors show in the open dialog
+   * (the caller's onSubmit rethrows them); otherwise they get their own dialog.
+   */
+  function redeemPendingInvite(inDialog) {
+    var pending = pendingInvite;
+    if (!pending) return Promise.resolve();
+    return post('redeemInvite', { inviteCode: pending.code })
+      .then(function (res) {
+        pendingInvite = null;
+        store(null, res.account);
+        closeDialog();
+        showInviteWelcome(pending.invite, res.account);
+      })
+      .catch(function (err) {
+        if (inDialog) throw err;
+        pendingInvite = null;
+        showInviteProblem((err && err.message) || 'Could not use the invite', true);
+      });
+  }
+
+  function showInviteWelcome(inv, acc) {
+    pendingInvite = null;
+    var name = inv.societyName || inv.societyId;
+    var body = inv.societyId
+      ? '<p>Your account <strong>' + esc(acc.handle) + '</strong> is now linked ' + inviteTarget(inv) +
+        (inv.role === 'captain' ? ' as Captain' : '') + '.</p>'
+      : '<p>Your account <strong>' + esc(acc.handle) + '</strong> now has admin access.</p>';
+    if (inv.societyId && inv.makeAdmin) body += '<p>It also has admin access.</p>';
+    var target = inv.societyId ? homeUrl(inv.societyId) : rootPath() + 'admin/societies.html';
+    openDialog({
+      title: inv.societyId ? 'Welcome to ' + name : 'Welcome',
+      body: body,
+      submitLabel: inv.societyId ? 'Go to ' + name : 'Go to Societies',
+      hideCancel: true,
+      onSubmit: function () {
+        global.location.href = target;
+        return new Promise(function () {}); // keep the button disabled while the page changes
+      }
+    });
+  }
+
+  function showInviteProblem(message, connected) {
+    openDialog({
+      title: 'Invite not used',
+      body: '<p>' + esc(message) + '</p><p class="account-dialog__hint">' +
+        (connected ? 'You are connected, but this invite has not linked your account. ' : '') +
+        'Ask your captain for a new invite.</p>'
+    });
   }
 
   function roleLabel(m) {
@@ -603,6 +755,7 @@
     refreshChrome();
     document.addEventListener('click', onChipClick);
     ready();
+    openInviteFromLink();
   }
 
   global.AccountSession = {

@@ -32,7 +32,12 @@ RLS is enabled with no policies, so only the Edge Function (service role) can re
    `insert into thegolfapp.invites (purpose, code_hash, make_admin, expires_at, label)
     values ('invite', encode(sha256(convert_to('<CODE>', 'UTF8')), 'hex'), true, now() + interval '7 days', 'bootstrap');`
    (codes are upper-case, no spaces).
-3. Invites are issued from **Edit Player** (Link / Unlink / Invite beside the Player Name label). Admins can also
+3. Invites are issued from **Edit Player** (Link / Unlink / Invite beside the Player Name label). The message to
+   copy carries an invite link (`index.html?societyId=<id>&invite=<code>`), handled by `openInviteFromLink()` in
+   `account-session.js`. A guest gets Connect (connecting links that account; *Register new user* opens Register
+   with the code filled in). Someone already connected gets a one-tap confirmation, with *Not me* to sign out and
+   connect as someone else. Then a
+   welcome message and that society's Home page. Admins can also
    **Link** any existing account, including their own, to a player there or from `admin/accounts.html` → *Link to player*.
    The players list marks linked players with a link icon. On `admin/accounts.html` (admins), tap an account to see
    its societies and players and to Link / Unlink, *Make captain* / *Make player* per society, issue a reset code,
