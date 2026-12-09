@@ -27,6 +27,13 @@
         padding-right: 0.25rem;
         width: auto;
       }
+      body.society-invalid .top .logo,
+      body.society-invalid .navbar__menu a,
+      body.society-invalid .footer__nav a {
+        pointer-events: none;
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
       .admin-container {
         max-width: 1400px;
         margin: 0 0 1em 0;
@@ -45,24 +52,6 @@
       .page.has-hero-banner .entry-wrapper.content__entry {
         margin-top: 0;
         padding-top: 0;
-      }
-      .admin-hero-logo {
-        position: absolute;
-        top: 0.75rem;
-        left: 0.75rem;
-        z-index: 10;
-      }
-      .admin-hero-logo a {
-        display: block;
-        cursor: pointer;
-      }
-      .admin-hero-logo img {
-        display: block;
-        height: var(--navbar-height);
-        width: auto;
-        object-fit: contain;
-        padding: calc(var(--baseline) * 2) 0;
-        border-radius: 12px;
       }
       .admin-header {
         margin-bottom: 2em;
@@ -1581,28 +1570,7 @@
       .hc-review-table .hc-review-idx { font-variant-numeric: tabular-nums; white-space: nowrap; }
       .hc-review-table .hc-review-idx { color: #169179; font-weight: 600; }
       .modal-content--wide { max-width: 900px; width: 95%; }
-      /* Account chip (top right of hero) and Accounts tab */
-      .admin-account-chip {
-        position: absolute;
-        top: 1.1rem;
-        right: 0.9rem;
-        z-index: 10;
-        padding: 0.35rem 0.9rem;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.92);
-        color: #17181e;
-        font-size: 0.85rem;
-        text-decoration: none;
-      }
-      .admin-account-chip.is-signed-in::before {
-        content: "";
-        display: inline-block;
-        width: 0.55em;
-        height: 0.55em;
-        margin-right: 0.4em;
-        border-radius: 50%;
-        background: #169179;
-      }
+      /* Accounts tab */
       /* Edit Player: account controls beside the Player Name label */
       .player-account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-bottom: 0.35em; }
       .player-account-row > label { margin: 0; }
@@ -1648,13 +1616,34 @@
     </style>
   </head>
   <body class="page-template has-hero-banner" data-page="admin-society-admin">
+    <header class="top js-header">
+      <span class="logo">
+        <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
+      </span>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li class="nav-society"><a href="../index.html" target="_self">Home</a></li>
+          <li class="nav-society"><a href="../outings.html" target="_self">Outings</a></li>
+          <li class="nav-society"><a href="../scorecard.html" target="_self">Scorecard</a></li>
+          <li class="nav-society"><a href="../group-score.html" target="_self">Enter Group Score</a></li>
+          <li class="nav-society"><a href="../leaderboard.html" target="_self">Leaderboard</a></li>
+          <li class="nav-society"><a href="../all-results.html" target="_self">All Results</a></li>
+          <li><a href="#" class="js-account-chip" role="button">Connect</a></li>
+          <li class="nav-admin-only navbar__divider" aria-hidden="true"></li>
+          <li class="nav-admin-only"><a href="societies.html" target="_self">Societies</a></li>
+          <li class="nav-admin-only"><a href="courses.html" target="_self">Courses</a></li>
+          <li class="nav-admin-only"><a href="settings.html" target="_self">Settings</a></li>
+          <li class="nav-admin-only"><a href="accounts.html" target="_self">Accounts</a></li>
+          <li class="nav-admin-only"><a href="feedback.html" target="_self">Reports</a></li>
+        </ul>
+      </nav>
+    </header>
     <div class="hero hero--banner admin-hero-top">
-      <div class="admin-hero-logo">
-        <a href="#" id="admin-hero-logo-link">
-          <img src="../assets/images/TGA.png" alt="TGA" width="80" height="40" />
-        </a>
-      </div>
-      <a href="#" class="js-account-chip admin-account-chip" role="button">Connect</a>
       <figure class="hero__image">
         <div class="hero__image-wrapper">
           <img src="../assets/images/golfBanner.jpg" loading="eager" alt="Golf course" />
@@ -2143,6 +2132,8 @@
     <script src="../assets/js/utils/account-session.js"></script>
     <script src="../assets/js/config/feedback-config.js"></script>
     <script src="../assets/js/components/feedback-report.js"></script>
+    <script src="../assets/js/utils/nav-active.js"></script>
+    <script src="../assets/js/utils/preserve-society-param.js"></script>
     <script src="../assets/js/utils/ai-models.js"></script>
     <script src="../assets/js/pages/society-admin-handicap.js"></script>
     <script src="../assets/js/pages/society-admin-outing-report.js"></script>
@@ -2165,6 +2156,7 @@
 
       function showSocietyError(message) {
         societyValid = false;
+        document.body.classList.add('society-invalid');
         document.getElementById('adminTitle').textContent = 'Admin';
         document.getElementById('societyName').textContent = 'Society Admin';
         const si = document.getElementById('societyInfo');
@@ -2263,22 +2255,6 @@
         const panel = document.getElementById(tabName + '-tab');
         if (panel) panel.classList.add('active');
       }
-
-      function goToProfileTab() {
-        const profileTabBtn = document.querySelector('.tab[data-tab="profile"]');
-        switchTab('profile', { target: profileTabBtn });
-      }
-
-      // Logo link: switch to Profile tab (bound in JS so it works even if overlay captures focus)
-      (function() {
-        var logoLink = document.getElementById('admin-hero-logo-link');
-        if (logoLink) {
-          logoLink.addEventListener('click', function(e) {
-            e.preventDefault();
-            goToProfileTab();
-          });
-        }
-      })();
 
       // ========== PLAYERS ==========
       async function loadPlayers() {
@@ -4575,6 +4551,17 @@
           }
         });
       }
+    </script>
+    <script defer="defer" src="../assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
     </script>
   </body>
 </html>
