@@ -138,4 +138,5 @@ pictures in the private bucket `thegolfapp-feedback`.
 | `listFeedback` | connected: own reports; admin: all (`mine: true` for own) | `{ status?: "all"\|"new"\|..., before?, limit? }` | `{ reports: [...], counts: { new, planned, done, declined, duplicate }, nextBefore, canReport, canReview }` |
 | `getFeedback` | the reporter, admin | `{ id }` | `{ report }` with `context`, `pageText` and `images: [{ url }]` (signed, 1 hour) |
 | `setFeedbackStatus` | admin | `{ id, status, reviewNote?, planRef?, duplicateOf? }` (`duplicateOf` required for `duplicate`) | `{ report }` |
+| `editFeedback` | admin; the reporter while `new` (otherwise 409) | `{ id, kind?, description?, images?: [{ index, base64, mimeType }], addImages?: [{ base64, mimeType }] }` (a key left out keeps its value; each of `images` replaces the stored picture at that 0-based position with a marked copy, ≤ 1 MB; `addImages` adds pictures after the stored ones, 3 in all) | `{ report }` as `getFeedback` returns it |
 | `deleteFeedback` | admin; the reporter while `new` | `{ id }` | `{}` (deletes the pictures too) |

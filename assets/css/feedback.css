@@ -269,8 +269,108 @@
   white-space: pre-wrap;
 }
 
+/* Editing a report (reporter while New, admin always), and pens to draw on its pictures */
+.fb-detail__edit {
+  margin: 0 0 1rem;
+}
+
+.fb-detail__kind {
+  display: inline-flex;
+  gap: 6px;
+  margin: 0 0 0.8rem;
+}
+
+.fb-detail__kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid #cacbcf;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.fb-detail__kind label:has(input:checked) {
+  border-color: #169179;
+  box-shadow: inset 0 0 0 1px #169179;
+  font-weight: 700;
+}
+
+.fb-detail__kind input {
+  margin: 0;
+  accent-color: #169179;
+}
+
+.fb-detail__pic {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0;
+}
+
+.fb-detail__pens {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-style: normal;
+  text-align: left;
+}
+
+.fb-detail__attach {
+  align-self: flex-end;
+  margin: 0;
+}
+
+.fb-pen {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #cacbcf;
+  border-radius: 50%;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+/* Beats the app's "button + button" spacing, which would push the second pen sideways. */
+.fb-detail .fb-detail__pens > .fb-pen {
+  margin: 0;
+}
+
+.fb-pen:hover,
+.fb-pen:focus-visible {
+  border-color: #666;
+}
+
+.fb-detail__pic.is-marked img,
+.fb-detail__pic.is-new img {
+  outline: 2px solid #169179;
+  outline-offset: 1px;
+}
+
+/* Bottom-aligned with the picture: the figure stretches the pens' column to the picture's height. */
+.fb-detail__pic.is-marked .fb-detail__pens::after,
+.fb-detail__pic.is-new .fb-detail__pens::after {
+  content: 'Marked: Save to keep it';
+  margin-top: auto;
+  max-width: 5.5rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #666;
+}
+
 /* account-dialog__label sets display:block, which would beat [hidden]. */
 .feedback-dialog [hidden],
 .fb-detail [hidden] {
   display: none !important;
+}
+
+.fb-detail__pic.is-new .fb-detail__pens::after {
+  content: 'New: Save to keep it';
 }
