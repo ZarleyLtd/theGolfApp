@@ -65,7 +65,7 @@ GitHub issues labelled `edison` were filed in Edison, the ticket tracker. When a
 
 ## Feedback reports
 
-The shared CursorSites report button (spec `../cursor-sites-shared/feedback/FEEDBACK_REPORT.md`; the `feedback-review` skill reviews the reports).
+The shared CursorSites report button (spec `../cursor-sites-shared/feedback/FEEDBACK_REPORT.md`; the `jp-feedback-review` skill reviews the reports).
 
 - **Table:** `thegolfapp.feedback_reports` on Supabase project `yzyipxvlsoxfphwobfkb` (migration `20261208231600_thegolfapp_feedback_reports.sql`).
 - **Bucket:** `thegolfapp-feedback` (private; `<reportId>/<n>.jpg`).
