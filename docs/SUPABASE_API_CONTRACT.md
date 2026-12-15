@@ -63,7 +63,7 @@ Minimum return expectations used by UI:
 
 ## Canonical objects
 
-- `Society`: `societyId`, `societyName`, `contactPerson`, `numberOfPlayers`, `numberOfOutings`, `status`, `createdDate`, `captainsNotes`, `websiteUrl` (optional https URL of the society's own site, `""` when none; see *Society websites* below)
+- `Society`: `societyId`, `societyName`, `contactPerson`, `numberOfPlayers`, `numberOfOutings`, `status`, `createdDate`, `captainsNotes`, `websiteUrl` (optional https URL of the society's own site, `""` when none; see *Society websites* below), `seasonEnd` (`MM-DD`, default `12-31`: the day the society's season ends. A season is keyed by the calendar year it ends in; rule in `supabase/functions/golfapp-api/season.ts`. `updateSociety` accepts it and rejects impossible dates and `02-29`)
 - `Player`: `playerId`, `playerName`, `handicap`, `visitor` (boolean; `true` = visitor/guest, default `false`)
 - `Outing`: `outingId`, `date`, `time`, `courseName`, `comps` (see [VISITOR_LEADERBOARD_ENCODING.md](./VISITOR_LEADERBOARD_ENCODING.md) for `comps` and society `status` visitor encoding used by leaderboard clients)
 - `Course`: `courseName`, `parIndx`, `courseURL`, `courseMaploc`, `clubName`, `courseImage`

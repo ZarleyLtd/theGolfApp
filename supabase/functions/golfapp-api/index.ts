@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { decode as base64Decode } from "https://deno.land/std@0.208.0/encoding/base64.ts";
 import * as Accounts from "./accounts.ts";
 import * as Feedback from "./feedback.ts";
+import * as Season from "./season.ts";
 
 /** Private Storage bucket for golf-app scorecard photos (signed URLs only). */
 const IMAGE_BUCKET = "golf-scorecards";
@@ -350,7 +351,7 @@ async function saveHandicapAdjustment(
   const effectiveDate = args.effectiveDate ? toDateString(args.effectiveDate) : toDateString(new Date());
   const seasonYear = args.seasonYear != null && String(args.seasonYear) !== ""
     ? toInt(args.seasonYear, 0)
-    : null;
+    : Season.seasonOf(effectiveDate, await getSeasonEnd(sb, societyId));
   const adjustmentId = generateId("ha");
 
   const { error: insErr } = await sb.from("handicap_adjustments").insert({
@@ -445,6 +446,7 @@ async function applyOutingAdjustments(
   const now = new Date().toISOString();
   const inserts: Record<string, unknown>[] = [];
   const updates: { playerId: string; indexAfter: number }[] = [];
+  const seasonYear = Season.seasonOf(effectiveDate, await getSeasonEnd(sb, societyId));
 
   for (const raw of items) {
     const item = raw as Record<string, unknown>;
@@ -461,7 +463,7 @@ async function applyOutingAdjustments(
       adjustment_id: generateId("ha"),
       player_id: playerId,
       effective_date: effectiveDate || null,
-      season_year: effectiveDate ? parseInt(String(effectiveDate).slice(0, 4), 10) : null,
+      season_year: seasonYear,
       source: "automatic",
       outing_id: outingId,
       outing_label: String(outing.course_name || ""),
@@ -1704,6 +1706,17 @@ async function generateOutingReport(
   return { success: true, report, model };
 }
 
+/** The society's season end ('MM-DD'); the default when the society or column has none. */
+async function getSeasonEnd(sb: ReturnType<typeof createClient>, societyId: string): Promise<string> {
+  const { data, error } = await sb
+    .from("societies")
+    .select("season_end")
+    .eq("society_id", societyId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return Season.normalizeSeasonEnd(data?.season_end) || Season.DEFAULT_SEASON_END;
+}
+
 async function getAllSocieties(sb: ReturnType<typeof createClient>) {
   const { data, error } = await sb
     .from("societies")
@@ -1722,6 +1735,7 @@ async function getAllSocieties(sb: ReturnType<typeof createClient>) {
       createdDate: row.created_date ? toDateString(row.created_date) : "",
       captainsNotes: row.captains_notes || "",
       websiteUrl: row.website_url || "",
+      seasonEnd: row.season_end || Season.DEFAULT_SEASON_END,
     })),
   };
 }
@@ -1746,6 +1760,7 @@ async function getSociety(sb: ReturnType<typeof createClient>, societyId: string
       createdDate: data.created_date ? toDateString(data.created_date) : "",
       captainsNotes: data.captains_notes || "",
       websiteUrl: data.website_url || "",
+      seasonEnd: data.season_end || Season.DEFAULT_SEASON_END,
     },
   };
 }
@@ -2261,6 +2276,11 @@ async function dispatchPost(ctx: ApiContext) {
     }
     if (data.websiteUrl != null) {
       updates.website_url = Accounts.normalizeWebsiteUrl(data.websiteUrl) || null;
+    }
+    if (data.seasonEnd != null && String(data.seasonEnd).trim() !== "") {
+      const seasonEnd = Season.normalizeSeasonEnd(data.seasonEnd);
+      if (!seasonEnd) throw new Error("Season end must be a real day and month, e.g. 12-31 (not 29 February)");
+      updates.season_end = seasonEnd;
     }
     const { error } = await sb
       .from("societies")

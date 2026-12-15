@@ -34,7 +34,7 @@ Botanic society is seeded with default bands on first migration.
 | `society_id`, `adjustment_id` | Composite PK |
 | `player_id` | FK → players |
 | `effective_date` | Optional; outing date for automatic/manual when known |
-| `season_year` | **Required for historical imports**; optional otherwise |
+| `season_year` | **Required for historical imports**. Automatic adjustments, and manual ones without a `seasonYear`, get the society season of their date (`season.ts`, using `societies.season_end`) |
 | `source` | `automatic` \| `manual` \| `historical` |
 | `outing_id` | Optional FK when linked to a system outing |
 | `outing_label` | e.g. `R1 - Elmgreen` for historical/standalone |

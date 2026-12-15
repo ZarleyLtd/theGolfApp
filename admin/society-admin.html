@@ -774,6 +774,10 @@
         padding: 1.25em 15px;
         margin: 1em 0;
       }
+      .season-end-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+      .season-end-row label { font-weight: 600; margin-right: 0.25em; }
+      .season-end-row select { font-size: 1em; padding: 0.3em 0.4em; }
+      .season-end-help { display: block; margin-top: 0.5em; color: #666; }
       .comp-section-title {
         font-size: 1em;
         font-weight: 600;
@@ -1678,6 +1682,15 @@
                 <small style="display: block; margin-top: 0.5em; color: #666;">Multi-line field; line breaks are preserved. Use **bold** and *italic* for formatting.</small>
               </div>
               <div class="comp-section" style="margin-top: 1.5em;">
+                <h3 class="comp-section-title">Season</h3>
+                <div class="season-end-row">
+                  <label for="seasonEndDay">Season ends on</label>
+                  <select id="seasonEndDay" aria-label="Season end day"></select>
+                  <select id="seasonEndMonth" aria-label="Season end month" onchange="fillSeasonEndDays()"></select>
+                </div>
+                <small class="season-end-help">Most societies end on 31 December. A season is named by the year it ends in. Changing this later moves outings between the old and new dates into a different season.</small>
+              </div>
+              <div class="comp-section" style="margin-top: 1.5em;">
                 <h3 class="comp-section-title">Overall Competition</h3>
                 <div class="comp-row">
                   <div class="comp-row-controls">
@@ -2229,6 +2242,7 @@
           document.getElementById('societyName').textContent = s.societyName;
           document.getElementById('captainsNotes').value = decodeFormSpaces(s.captainsNotes) || '';
           setOverallFromStatus(s.status || '');
+          setSeasonEnd(s.seasonEnd || '12-31');
           const playBtn = document.getElementById('playBtn');
           if (playBtn) playBtn.href = '../index.html?societyId=' + encodeURIComponent(currentSocietyId);
           players = result.players || [];
@@ -4432,7 +4446,8 @@
           const result = await ApiClient.post('updateSociety', {
             societyId: currentSocietyId,
             captainsNotes: notes,
-            status: status || ''
+            status: status || '',
+            seasonEnd: getSeasonEnd()
           });
 
           var hcResult = { success: true };
@@ -4455,6 +4470,39 @@
           saveBtn.textContent = originalText;
           saveBtn.classList.remove('is-saving');
         }
+      }
+
+      // Season end (Profile): day + month selects, stored as 'MM-DD'. 29 February isn't offered.
+      var SEASON_END_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var SEASON_END_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+      function fillSeasonEndDays(selectedDay) {
+        var monthSel = document.getElementById('seasonEndMonth');
+        var daySel = document.getElementById('seasonEndDay');
+        if (!monthSel || !daySel) return;
+        var month = parseInt(monthSel.value, 10) || 12;
+        var keep = selectedDay != null ? selectedDay : (parseInt(daySel.value, 10) || 31);
+        var max = SEASON_END_DAYS[month - 1];
+        daySel.innerHTML = '';
+        for (var d = 1; d <= max; d++) daySel.add(new Option(String(d), String(d)));
+        daySel.value = String(Math.min(keep, max));
+      }
+
+      function setSeasonEnd(mmdd) {
+        var monthSel = document.getElementById('seasonEndMonth');
+        if (!monthSel) return;
+        if (!monthSel.options.length) {
+          SEASON_END_MONTHS.forEach(function(name, i) { monthSel.add(new Option(name, String(i + 1))); });
+        }
+        var m = /^(\d{2})-(\d{2})$/.exec(mmdd || '') || [null, '12', '31'];
+        monthSel.value = String(parseInt(m[1], 10));
+        fillSeasonEndDays(parseInt(m[2], 10));
+      }
+
+      function getSeasonEnd() {
+        var month = parseInt(document.getElementById('seasonEndMonth').value, 10) || 12;
+        var day = parseInt(document.getElementById('seasonEndDay').value, 10) || 31;
+        return String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
       }
 
       // Decode + to space (form-encoded spaces from API/sheet)
