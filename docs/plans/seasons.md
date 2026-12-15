@@ -10,9 +10,9 @@ The theGolfApp half of the BGS seasons plan, [BGS docs/plans/feedback-2026-12-14
 | [2. Course image field on the Courses page](#item-2-course-image-field-on-the-courses-page) | S | setting up the 2027 courses |
 | [3. Year picker: outings, leaderboard, all results](#item-3-year-picker-outings-leaderboard-all-results) | M | — |
 | [4. Per-season competition settings](#item-4-per-season-competition-settings) | S–M | a settings change for 2027 |
-| [5. Optional: start-of-season handicap adjustment](#item-5-optional-start-of-season-handicap-adjustment) | M | — |
+| [5. Not now: start-of-season handicap adjustment](#item-5-optional-start-of-season-handicap-adjustment) | M | — |
 
-Build order: 1, then 2, 3 and 4. Item 5 waits on open question 2 in the BGS plan.
+Build order: 1, then 2, 3 and 4. Item 5 isn't built for now (BGS question 2: a bulk discount, if any, is entered by hand).
 
 ---
 
@@ -148,7 +148,7 @@ There's also a silent problem today: the leaderboard and all-results pages load 
 
 ## Item 5: Optional: start-of-season handicap adjustment
 
-Build only if BGS open question 2 says so.
+**Not built for now** (BGS question 2, decided 15 Dec): a start-of-season bulk discount, if any, is entered by hand per player.
 
 Botanic's 2025 "bulk discount" was imported as `historical` rows. There's no tool for the next one: an admin would enter one manual adjustment per player.
 
