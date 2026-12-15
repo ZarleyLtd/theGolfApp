@@ -819,6 +819,7 @@
         <div id="main-content" class="entry-wrapper content__entry">
           <section class="hero hero--image">
             <div class="wrapper leaderboard-page-container">
+              <div id="season-picker" hidden></div>
               <div class="ar-tabs-wrap">
                 <div class="tabs" role="tablist" aria-label="Results view">
                   <button type="button" class="tab active" data-tab="players" id="tab-players" role="tab" aria-selected="true" aria-controls="players-tab-panel">Players</button>
@@ -870,6 +871,7 @@
     <script src="assets/js/utils/formatters.js"></script>
     <script src="assets/js/utils/leaderboard-shared.js"></script>
     <script src="assets/js/utils/require-society.js"></script>
+    <script src="assets/js/components/season-picker.js"></script>
     <script src="assets/js/components/image-lightbox.js"></script>
     <script src="assets/js/pages/all-results.js"></script>
     <script>
@@ -917,15 +919,20 @@
       pageNameForUrl: "all-results.html"
     });
     if (!ctx.ok) return;
+    // Season: ?season= or the results season (the latest with scores). The API does the season maths.
+    var seasonParam = SeasonPicker.param("results");
+    SeasonPicker.mount(document.getElementById("season-picker"), "results");
 
     var scores = [];
     var outings = [];
     var courses = [];
     var teamsByOuting = {};
     var players = [];
+    var seasonStatus = null; // the season's Overall settings (frozen per season)
     try {
       var scoresRes = await ApiClient.get({
         action: "loadScores",
+        season: seasonParam,
         limit: 500,
         _preferFastRead: true,
         _fastFallbackToBackend: true,
@@ -933,19 +940,21 @@
       });
       scores = (scoresRes && scoresRes.scores) || [];
       if (scores.length === 0 && (scoresRes && scoresRes.meta && scoresRes.meta.readPath) === "fast") {
-        var backendScoresRes = await ApiClient.get({ action: "loadScores", limit: 500, _useAppsScript: true });
+        var backendScoresRes = await ApiClient.get({ action: "loadScores", season: seasonParam, limit: 500, _useAppsScript: true });
         scores = (backendScoresRes && backendScoresRes.scores) || [];
       }
       var rest = await Promise.all([
-        ApiClient.get({ action: "getOutings" }),
+        ApiClient.get({ action: "getOutings", season: seasonParam }),
         ApiClient.get({ action: "getCourses" }),
         ApiClient.get({ action: "getOutingTeams" }),
-        ApiClient.get({ action: "getPlayers" })
+        ApiClient.get({ action: "getPlayers" }),
+        ApiClient.get({ action: "getSociety", season: seasonParam }).catch(function() { return null; })
       ]);
       outings = (rest[0] && rest[0].outings) || [];
       courses = (rest[1] && rest[1].courses) || [];
       teamsByOuting = (rest[2] && rest[2].teamsByOuting) || {};
       players = (rest[3] && rest[3].players) || [];
+      seasonStatus = (rest[4] && rest[4].society && rest[4].society.status != null) ? String(rest[4].society.status) : null;
     } catch (e) {
       console.error(e);
       playersEl.innerHTML = '<div class="no-scores"><p>Unable to load data.</p></div>';
@@ -964,7 +973,7 @@
       var cn = (courses[c].courseName || "").trim().toLowerCase();
       if (cn) courseKeyToDisplayName[cn] = (courses[c].courseName || "").trim();
     }
-    var societyStatus = (AppConfig && AppConfig.currentSociety && AppConfig.currentSociety.status) || "";
+    var societyStatus = seasonStatus != null ? seasonStatus : ((AppConfig && AppConfig.currentSociety && AppConfig.currentSociety.status) || "");
     var stOv = LS.parseSocietyOverallStatus(societyStatus);
     var overallStatus = stOv.overallMode || "";
 

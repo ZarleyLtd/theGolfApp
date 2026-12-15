@@ -1,7 +1,7 @@
 // Installable app service worker (Edison-style). Precaches the app shell,
 // network-first for same-origin GET, cache fallback when offline.
 // Bump CACHE whenever SHELL changes or a page gains a JS/CSS file.
-var CACHE = 'thegolfapp-shell-v11';
+var CACHE = 'thegolfapp-shell-v12';
 var SHELL = [
   './',
   './index.html',
@@ -56,6 +56,7 @@ var SHELL = [
   './assets/js/components/feedback-report.js',
   './assets/js/components/editor-notes.js',
   './assets/js/components/next-outing.js',
+  './assets/js/components/season-picker.js',
   './assets/js/components/image-lightbox.js',
   './assets/js/components/scorecard-photo-upload.js',
   './assets/js/pages/all-results.js',

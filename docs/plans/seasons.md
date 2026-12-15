@@ -16,6 +16,12 @@ Build order: 1, then 2, 3 and 4. Item 5 isn't built for now (BGS question 2: a b
 
 ---
 
+**Built (15 Dec 2026):** items 1 and 2 live; items 3 and 4 built. Changes from the plan while building:
+- The current/results rules, the per-season settings lookup and the freeze live in `season.ts` (shared with BGS, byte-identical). There's no browser copy: pages ask the API.
+- The leaderboard and all-results open on the **results** season (like BGS), the outings page on the **current** one.
+- `preserve-society-param.js` needed no change: it only sets `societyId` on links.
+- Freeze rule: only seasons **before** the current one are frozen, so a new season's outings go in before its settings change.
+
 ## Item 1: Society season end date
 
 **Why:** most societies' seasons match the calendar year, but not all. Every season rule (the year picker here, the current season on BGS, handicap `season_year`) needs the society's own year end.

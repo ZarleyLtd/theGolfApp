@@ -29,14 +29,15 @@ This document freezes the backend contract expected by the current frontend so t
 ## GET actions and expected payload shape
 
 - `getAllSocieties` -> `{ success, societies: Society[] }`
-- `getSociety` -> `{ success, society: Society }`
+- `getSociety` -> `{ success, society: Society }`. Optional `season` (see *Seasons*): then `society.status` is that season's Overall settings and the response adds `seasonYear`, `seasonLabel`
+- `getSeasons` -> `{ success, seasonEnd, seasons: { seasonYear, seasonLabel }[], current, results }`: seasons with outings, newest first; `current` (the schedule) and `results` (latest season with scores) are `{ seasonYear, seasonLabel }`
 - `getPlayers` -> `{ success, players: Player[] }`
-- `getOutings` -> `{ success, outings: Outing[] }`
+- `getOutings` -> `{ success, outings: Outing[] }`. Without `season`: every outing. With `season`: that season's, plus `seasonYear`, `seasonLabel`
 - `getCourses` -> `{ success, courses: Course[] }`
 - `getSocietyAdminData` -> `{ success, society, players, outings }`
 - `getScorecardData` -> `{ success, outings, courses, players }`
 - `getOutingTeams` -> `{ success, teams: Team[] }` or `{ success, teamsByOuting: Record<string, Team[]> }`
-- `loadScores` -> `{ success, scores: Score[], meta? }`
+- `loadScores` -> `{ success, scores: Score[], meta? }`. With `season` (and no `outingId`): only that season's scores, up to 5000, plus `seasonYear`, `seasonLabel`
 - `checkExistingScore` -> `{ success, exists: boolean, score?: Score }`
 - `backfillPlayerAndOutingIds` (maintenance) -> `{ success, ... }`
 
@@ -140,3 +141,13 @@ pictures in the private bucket `thegolfapp-feedback`.
 | `setFeedbackStatus` | admin | `{ id, status, reviewNote?, planRef?, duplicateOf? }` (`duplicateOf` required for `duplicate`) | `{ report }` |
 | `editFeedback` | admin; the reporter while `new` (otherwise 409) | `{ id, kind?, description?, images?: [{ index, base64, mimeType }], addImages?: [{ base64, mimeType }] }` (a key left out keeps its value; each of `images` replaces the stored picture at that 0-based position with a marked copy, ≤ 1 MB; `addImages` adds pictures after the stored ones, 3 in all) | `{ report }` as `getFeedback` returns it |
 | `deleteFeedback` | admin; the reporter while `new` | `{ id }` | `{}` (deletes the pictures too) |
+
+## Seasons
+
+A society's season ends on `societies.season_end` (`MM-DD`, default `12-31`) and is keyed by the calendar year it ends in. All season rules are in `supabase/functions/golfapp-api/season.ts`; BGS's `bgs-api/season.ts` is a byte-identical copy (change both, deploy both).
+
+- `season` parameter: a year (`2026`), `current` (the season of the next outing, else of the latest one) or `results` (the latest season, up to the current one, with a score).
+- `seasonLabel`: `"2026/27"` when the season's outings fall in two calendar years, otherwise the one year.
+- **Per-season Overall settings:** `thegolfapp.society_season_settings (society_id, season_year, status)`. When `updateSociety` changes `status`, the old value is first frozen for every season before the current one that has outings and no row yet. `getSociety` with `season` returns the frozen value, else `societies.status`. So set a new season's outings up **before** changing its settings; otherwise the season just ended is still current and takes the new settings.
+- Pages: `outings.html` opens on `current`; `leaderboard.html` and `all-results.html` on `results`. `assets/js/components/season-picker.js` shows a picker when there are two or more seasons and puts `?season=YYYY` in the URL.
+

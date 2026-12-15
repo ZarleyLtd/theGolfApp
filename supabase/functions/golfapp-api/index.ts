@@ -1740,7 +1740,11 @@ async function getAllSocieties(sb: ReturnType<typeof createClient>) {
   };
 }
 
-async function getSociety(sb: ReturnType<typeof createClient>, societyId: string) {
+async function getSociety(
+  sb: ReturnType<typeof createClient>,
+  societyId: string,
+  args: Record<string, unknown> = {},
+) {
   const { data, error } = await sb
     .from("societies")
     .select("*")
@@ -1748,15 +1752,26 @@ async function getSociety(sb: ReturnType<typeof createClient>, societyId: string
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return { success: false, error: "Society not found" };
+  // With `season`, `status` is that season's Overall settings: frozen when they changed later (season.ts).
+  let status = data.status;
+  let seasonInfo: { seasonYear: number; seasonLabel: string } | null = null;
+  if (args.season != null && String(args.season) !== "") {
+    const ctx = await Season.seasonContext(sb, societyId);
+    const season = Season.resolveSeason(args.season, ctx, "current");
+    seasonInfo = Season.seasonFields(ctx, season);
+    const frozen = await Season.seasonStatus(sb, societyId, season);
+    if (frozen != null) status = frozen;
+  }
   return {
     success: true,
+    ...(seasonInfo || {}),
     society: {
       societyId: data.society_id,
       societyName: data.society_name,
       contactPerson: data.contact_person,
       numberOfPlayers: data.number_of_players,
       numberOfOutings: data.number_of_outings,
-      status: data.status,
+      status,
       createdDate: data.created_date ? toDateString(data.created_date) : "",
       captainsNotes: data.captains_notes || "",
       websiteUrl: data.website_url || "",
@@ -1800,16 +1815,26 @@ async function getCourses(sb: ReturnType<typeof createClient>) {
   };
 }
 
-async function getOutings(sb: ReturnType<typeof createClient>, societyId: string) {
-  const { data, error } = await sb
-    .from("outings")
-    .select("*")
-    .eq("society_id", societyId)
-    .order("outing_date")
-    .order("outing_time");
+async function getOutings(
+  sb: ReturnType<typeof createClient>,
+  societyId: string,
+  args: Record<string, unknown> = {},
+) {
+  // Without `season`: every outing (society admin, older callers). With it: that season's, plus its key and label.
+  let seasonInfo: { seasonYear: number; seasonLabel: string } | null = null;
+  let query = sb.from("outings").select("*").eq("society_id", societyId);
+  if (args.season != null && String(args.season) !== "") {
+    const ctx = await Season.seasonContext(sb, societyId);
+    const season = Season.resolveSeason(args.season, ctx, "current");
+    const range = Season.seasonRange(season, ctx.seasonEnd);
+    seasonInfo = Season.seasonFields(ctx, season);
+    query = query.gte("outing_date", range.from).lte("outing_date", range.to);
+  }
+  const { data, error } = await query.order("outing_date").order("outing_time");
   if (error) throw new Error(error.message);
   return {
     success: true,
+    ...(seasonInfo || {}),
     outings: (data || []).map((row) => ({
       outingId: row.outing_id,
       date: toDateString(row.outing_date),
@@ -1818,6 +1843,18 @@ async function getOutings(sb: ReturnType<typeof createClient>, societyId: string
       comps: row.comps || "",
       blurLeaderboard: !!row.blur_leaderboard,
     })),
+  };
+}
+
+/** Seasons with outings (newest first) for the year picker, plus which is current and which has the latest results. */
+async function getSeasons(sb: ReturnType<typeof createClient>, societyId: string) {
+  const ctx = await Season.seasonContext(sb, societyId);
+  return {
+    success: true,
+    seasonEnd: ctx.seasonEnd,
+    seasons: Season.seasonList(ctx),
+    current: Season.seasonFields(ctx, ctx.current),
+    results: Season.seasonFields(ctx, ctx.results),
   };
 }
 
@@ -2051,7 +2088,21 @@ async function removeScoreImage(
 }
 
 async function loadScores(sb: ReturnType<typeof createClient>, societyId: string, args: Record<string, unknown>) {
-  const limit = Math.max(1, Math.min(5000, toInt(args.limit, 50)));
+  let limit = Math.max(1, Math.min(5000, toInt(args.limit, 50)));
+  const seasonArg = !String(args.outingId || "").trim() && args.season != null && String(args.season) !== ""
+    ? String(args.season)
+    : "";
+  // With `season` (and no outingId): only that season's scores, and enough of them for the whole season.
+  let seasonInfo: { seasonYear: number; seasonLabel: string } | null = null;
+  let seasonIds: string[] | null = null;
+  if (seasonArg) {
+    const ctx = await Season.seasonContext(sb, societyId);
+    const season = Season.resolveSeason(seasonArg, ctx, "results");
+    seasonInfo = Season.seasonFields(ctx, season);
+    seasonIds = Season.seasonOutings(ctx, season).map((o) => o.outing_id);
+    limit = 5000;
+    if (!seasonIds.length) return { success: true, ...seasonInfo, scores: [] };
+  }
   let query = sb
     .from("scores")
     .select("*, outings!scores_outing_fk(course_name, outing_date, outing_time), players!scores_player_fk(player_name)")
@@ -2062,13 +2113,14 @@ async function loadScores(sb: ReturnType<typeof createClient>, societyId: string
   const outingId = String(args.outingId || "").trim();
   const playerId = String(args.playerId || "").trim();
   if (outingId) query = query.eq("outing_id", outingId);
+  else if (seasonIds) query = query.in("outing_id", seasonIds);
   if (playerId) query = query.eq("player_id", playerId);
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   const scores = (data || []).map(mapScoreRow);
   await attachSignedImageUrls(sb, scores);
-  return { success: true, scores };
+  return { success: true, ...(seasonInfo || {}), scores };
 }
 
 async function checkExistingScore(
@@ -2208,10 +2260,11 @@ async function saveOutingTeam(sb: ReturnType<typeof createClient>, societyId: st
 async function dispatchGet(ctx: ApiContext) {
   const { sb, action, societyId, params } = ctx;
   if (action === "getAllSocieties") return await getAllSocieties(sb);
-  if (action === "getSociety") return await getSociety(sb, societyId);
+  if (action === "getSociety") return await getSociety(sb, societyId, Object.fromEntries(params.entries()));
+  if (action === "getSeasons") return await getSeasons(sb, societyId);
   if (action === "getPlayers") return await getPlayers(sb, societyId);
   if (action === "getCourses") return await getCourses(sb);
-  if (action === "getOutings") return await getOutings(sb, societyId);
+  if (action === "getOutings") return await getOutings(sb, societyId, Object.fromEntries(params.entries()));
   if (action === "getSocietyAdminData") return await getSocietyAdminData(sb, societyId);
   if (action === "getScorecardData") return await getScorecardData(sb, societyId);
   if (action === "getOutingTeams") return await getOutingTeams(sb, societyId, Object.fromEntries(params.entries()));
@@ -2270,6 +2323,11 @@ async function dispatchPost(ctx: ApiContext) {
     }
     if (data.status != null && String(data.status).trim() !== "") {
       updates.status = String(data.status);
+      // Changing the Overall settings mustn't change earlier seasons' tables: freeze the old value for them first.
+      const { data: before, error: bErr } = await sb.from("societies").select("status").eq("society_id", sid).maybeSingle();
+      if (bErr) throw new Error(bErr.message);
+      const oldStatus = String(before?.status ?? "");
+      if (before && oldStatus !== updates.status) await Season.freezeSeasonStatus(sb, sid, oldStatus);
     }
     if (data.captainsNotes != null) {
       updates.captains_notes = String(data.captainsNotes);

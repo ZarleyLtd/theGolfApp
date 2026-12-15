@@ -137,6 +137,7 @@
         </div>
         <div id="main-content" class="entry-wrapper content__entry">
           <section class="hero hero--image">
+            <div id="season-picker" hidden></div>
             <div id="outings-container" class="outings-grid">
               <p class="loading" style="text-align: center; padding: 2em;">Loading outings...</p>
             </div>
@@ -170,6 +171,7 @@
     <script src="assets/js/utils/api-client.js"></script>
     <script src="assets/js/utils/formatters.js"></script>
     <script src="assets/js/utils/require-society.js"></script>
+    <script src="assets/js/components/season-picker.js"></script>
     <script>
       var DEFAULT_IMAGE = 'assets/images/golfBanner.jpg';
 
@@ -188,7 +190,9 @@
         var container = document.getElementById('outings-container');
 
         try {
-          var outingsRes = await ApiClient.get({ action: 'getOutings' });
+          // Season: ?season= or the current season (the schedule). The API does the season maths.
+          SeasonPicker.mount(document.getElementById('season-picker'), 'current');
+          var outingsRes = await ApiClient.get({ action: 'getOutings', season: SeasonPicker.param('current') });
           var coursesRes = await ApiClient.get({ action: 'getCourses' });
           var outings = (outingsRes && outingsRes.outings) || [];
           var courses = (coursesRes && coursesRes.courses) || [];

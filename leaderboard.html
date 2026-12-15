@@ -824,6 +824,7 @@
         <div id="main-content" class="entry-wrapper content__entry">
           <section class="hero hero--image">
             <div class="wrapper leaderboard-page-container">
+              <div id="season-picker" hidden></div>
               <div id="leaderboard-container" class="leaderboard-container">
                 <p class="loading">Loading leaderboard...</p>
               </div>
@@ -867,6 +868,7 @@
     <script src="assets/js/utils/formatters.js"></script>
     <script src="assets/js/utils/leaderboard-shared.js"></script>
     <script src="assets/js/utils/require-society.js"></script>
+    <script src="assets/js/components/season-picker.js"></script>
     <script src="assets/js/components/image-lightbox.js"></script>
     <script>
       function formatNumber(num) {
@@ -1070,8 +1072,13 @@
           defaultPageTitle: 'Leaderboard',
           pageNameForUrl: 'leaderboard.html'
         });
+        // Season: ?season= or the results season (the latest with scores). The API does the season maths.
+        var seasonParam = SeasonPicker.param('results');
+        /** That season's Overall settings (frozen per season); null until getSociety answers. */
+        var seasonStatus = null;
         var scoresPromise = ApiClient.get({
           action: 'loadScores',
+          season: seasonParam,
           limit: 500,
           _preferFastRead: true,
           _fastFallbackToBackend: true,
@@ -1080,6 +1087,7 @@
         var results = await Promise.all([ctxPromise, scoresPromise]);
         var ctx = results[0];
         if (!ctx.ok) return;
+        SeasonPicker.mount(document.getElementById('season-picker'), 'results');
         try {
           var scoresRes = results[1];
           var scores = (scoresRes && scoresRes.scores) || [];
@@ -1091,7 +1099,7 @@
           if (scores.length === 0 && scoreReadPath === 'fast') {
             perfMark(perfEnabled, perfStart, 'fast-empty-retry-backend', {});
             try {
-              var backendScoresRes = await ApiClient.get({ action: 'loadScores', limit: 500, _useAppsScript: true });
+              var backendScoresRes = await ApiClient.get({ action: 'loadScores', season: seasonParam, limit: 500, _useAppsScript: true });
               backendRevalidated = true;
               var backendScores = (backendScoresRes && backendScoresRes.scores) || [];
               if (backendScores.length > 0) {
@@ -1131,17 +1139,11 @@
             renderCurrentLeaderboard
           );
 
-          // Fresh society row so Overall visitor policy (OAPV / O10V) matches the server, not sessionStorage cache.
+          // Fresh Overall settings for the season shown (frozen per season), not the sessionStorage cache.
           if (typeof ApiClient !== 'undefined' && ApiClient.get && AppConfig && AppConfig.currentSociety) {
-            ApiClient.get({ action: 'getSociety', _useAppsScript: true }).then(function (sr) {
-              if (sr && sr.success && sr.society && AppConfig.currentSociety) {
-                AppConfig.currentSociety.status = sr.society.status != null ? sr.society.status : AppConfig.currentSociety.status;
-                try {
-                  var ck = AppConfig.societyCacheKeyPrefix + AppConfig.currentSocietyId;
-                  if (typeof sessionStorage !== 'undefined') {
-                    sessionStorage.setItem(ck, JSON.stringify(AppConfig.currentSociety));
-                  }
-                } catch (e) {}
+            ApiClient.get({ action: 'getSociety', season: seasonParam, _useAppsScript: true }).then(function (sr) {
+              if (sr && sr.success && sr.society) {
+                seasonStatus = sr.society.status != null ? String(sr.society.status) : null;
                 renderCurrentLeaderboard();
               }
             }).catch(function () {});
@@ -1149,7 +1151,7 @@
 
           // Load outings, courses, teams, and players in background (fast path); re-render when they arrive
           Promise.all([
-            ApiClient.get({ action: 'getOutings' }),
+            ApiClient.get({ action: 'getOutings', season: seasonParam }),
             ApiClient.get({ action: 'getCourses' }),
             ApiClient.get({ action: 'getOutingTeams' }),
             ApiClient.get({ action: 'getPlayers' })
@@ -1174,7 +1176,7 @@
           perfMark(perfEnabled, perfStart, 'first-render', { scores: scores.length, path: scoreReadPath });
 
           if (scoreReadPath === 'fast' && !backendRevalidated) {
-            ApiClient.get({ action: 'loadScores', limit: 500, _useAppsScript: true }).then(function(freshScoresRes) {
+            ApiClient.get({ action: 'loadScores', season: seasonParam, limit: 500, _useAppsScript: true }).then(function(freshScoresRes) {
               var freshScores = (freshScoresRes && freshScoresRes.scores) || [];
               var freshFingerprint = scoreFingerprint(freshScores);
               if (freshFingerprint !== currentScoreFingerprint) {
@@ -1304,7 +1306,7 @@
           function renderLeaderboard(container, scores, outings, courses, teamsByOuting, playersList) {
           teamsByOuting = teamsByOuting || {};
           playersList = playersList || [];
-          var statusRaw = ((AppConfig && AppConfig.currentSociety && AppConfig.currentSociety.status) || '').toString().trim();
+          var statusRaw = (seasonStatus != null ? seasonStatus : ((AppConfig && AppConfig.currentSociety && AppConfig.currentSociety.status) || '')).toString().trim();
           var stOv = LS.parseSocietyOverallStatus(statusRaw);
           var overallStatus = stOv.overallMode || '';
           var overallBestN = stOv.overallBestN || 0;
