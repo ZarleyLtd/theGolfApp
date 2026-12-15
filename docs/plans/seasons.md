@@ -9,10 +9,10 @@ The theGolfApp half of the BGS seasons plan, [BGS docs/plans/feedback-2026-12-14
 | [1. Society season end date](#item-1-society-season-end-date) | M | the BGS seasons work, and item 3 |
 | [2. Course image field on the Courses page](#item-2-course-image-field-on-the-courses-page) | S | setting up the 2027 courses |
 | [3. Year picker: outings, leaderboard, all results](#item-3-year-picker-outings-leaderboard-all-results) | M | — |
-| [4. Optional: per-season competition settings](#item-4-optional-per-season-competition-settings) | M | — |
+| [4. Per-season competition settings](#item-4-per-season-competition-settings) | S–M | a settings change for 2027 |
 | [5. Optional: start-of-season handicap adjustment](#item-5-optional-start-of-season-handicap-adjustment) | M | — |
 
-Build order: 1, then 2 and 3. Items 4 and 5 wait on open questions 2 and 5 in the BGS plan.
+Build order: 1, then 2, 3 and 4. Item 5 waits on open question 2 in the BGS plan.
 
 ---
 
@@ -27,7 +27,8 @@ Build order: 1, then 2 and 3. Items 4 and 5 wait on open questions 2 and 5 in th
 
 **The rule:**
 - A society has a **season end**: a day and month, defaulting to 31 December.
-- A season ends on that date and starts the day after the previous one. It's **named by the calendar year it ends in**.
+- A season ends on that date and starts the day after the previous one. Its **key** is the calendar year it ends in.
+- **Label (decided, Q6):** the season's key is the year it ends in, used in URLs, `season_year` and the API. Its label shows both years, e.g. "2026/27", **only when that season's outings fall in two calendar years**; otherwise it's that one year, e.g. "2026". So Botanic, on `12-31`, always shows a single year. The API returns `seasonLabel` alongside the key, so BGS and theGolfApp label seasons the same way.
 - Examples: with `12-31`, season 2027 is 1 Jan–31 Dec 2027. With `10-31`, season 2027 is 1 Nov 2026–31 Oct 2027, so an outing on 15 Nov 2026 is in season 2027.
 - `seasonOf(date, seasonEnd)` returns that year. `seasonRange(year, seasonEnd)` returns the first and last dates.
 - The same rule is written in BGS's `bgs-api`; a comment in each copy points at the other, and they must agree.
@@ -96,6 +97,7 @@ There's also a silent problem today: the leaderboard and all-results pages load 
 **Change:**
 - **API.** `getOutings` and `loadScores` take an optional `season`. With it, they filter by `seasonRange(season, seasonEnd)` (scores filter on their outing's date), and `loadScores` raises its cap for a season query. Without it, they behave as now, so BGS and older callers don't break.
 - **New action `getSeasons`:** the seasons that have outings for the society, newest first, plus `currentSeason`: the season of the next outing (today or later), or if there's none, the season of the most recent outing. This is the same rule BGS uses.
+- **Overall settings** come from the season shown (item 4).
 - **Pages.** One shared picker component, `assets/js/components/season-picker.js`: a select above the content on `outings.html`, `leaderboard.html` and `all-results.html`.
   - It opens on `currentSeason`, so users never have to pick a year; the picker is only for looking back. It's hidden when the society has only one season.
   - The chosen season is kept in the URL (`&season=2026`), so a link to a past leaderboard works and survives `preserve-society-param.js`.
@@ -118,15 +120,31 @@ There's also a silent problem today: the leaderboard and all-results pages load 
 
 ---
 
-## Item 4: Optional: per-season competition settings
+## Item 4: Per-season competition settings
 
-Build only if BGS open question 5 says so.
+**Decided 15 Dec (BGS open question 5):** each season keeps its own Overall settings.
 
-The Overall competition settings (mode, outings to count, visitors) are encoded in `societies.status`, one value for all years. If they change for a new season, the year picker recomputes old seasons with the new settings.
+**Why:** the Overall competition settings (mode, outings to count, visitors) are one code on `societies.status` for all years, e.g. `O10`, `OAP,OBN:6` or `O10V`, decoded by `parseSocietyOverallStatus` in `assets/js/utils/leaderboard-shared.js` (and BGS's copy). Botanic's is `O10`. If the captain changes "outings to count" to 6 for 2027, every earlier season is recomputed as best 6: in the year picker, and on BGS, whose leaderboard keeps showing 2026 over the winter.
 
-The fix: store the settings per season, either as a `thegolfapp.society_seasons (society_id, season_year, status, …)` table that falls back to `societies.status`, or as a `season_year` key. The leaderboard would then read the settings for the season it shows.
+**Change:**
+- **Migration** (through `jp-shared-supabase`): `thegolfapp.society_season_settings (society_id, season_year, status text, updated_at)`, primary key `(society_id, season_year)`, foreign key to `societies`, RLS like the other `thegolfapp` tables.
+- **Freeze on change:** in `updateSociety`, when `status` changes, first insert the **old** value for every season before the current one that has outings and no row yet, then save the new value on `societies`. Past seasons freeze automatically the moment settings change; admins do nothing. A change mid-season still applies to the current season, as today.
+- **Read per season:** the settings for season S are its row if there is one, otherwise `societies.status`. `getSociety` takes an optional `season` and returns `status` for it (or a separate `getSeasonSettings`; pick whichever keeps callers simplest).
+- **Pages:** `leaderboard.html` and `all-results.html` decode the status for the season in the picker instead of `AppConfig.currentSociety.status`.
+- **BGS:** `bgs-api` reads the same table for its leaderboard's season (see the BGS plan).
+- **Not included:** editing a past season's settings in the UI; an SQL fix if ever needed.
 
-**Size:** M
+**One-off data:** none. Until someone changes the settings, every season uses the current `O10`, which is right.
+
+**Depends on:** item 1 (`seasonOf`, to know which seasons are before the current one).
+
+**Files:** new migration, `supabase/functions/golfapp-api/index.ts`, `leaderboard.html`, `all-results.html`, `assets/js/pages/all-results.js` if it reads the status.
+
+**Docs to update:** `docs/SUPABASE_API_CONTRACT.md`.
+
+**Verify:** on a test society with outings in two seasons and `O10`, change "outings to count" to 6: a row appears for the earlier season with `O10`, the picker's earlier season shows the same table as before, and the current season shows best 6. Change it back to All: the earlier season's row is unchanged.
+
+**Size:** S–M
 
 ## Item 5: Optional: start-of-season handicap adjustment
 
