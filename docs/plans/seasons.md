@@ -16,7 +16,7 @@ Build order: 1, then 2, 3 and 4. Item 5 isn't built for now (BGS question 2: a b
 
 ---
 
-**Built (15 Dec 2026):** items 1 and 2 live; items 3 and 4 built. Changes from the plan while building:
+**Live (15 Dec 2026):** items 1-4 (item 5 not built). The browser test checklist, including the 2027 test, is in [BGS's plan](../../../BGS/docs/plans/feedback-2026-12-14-seasons.md#verify-test-checklist). Changes from the plan while building:
 - The current/results rules, the per-season settings lookup and the freeze live in `season.ts` (shared with BGS, byte-identical). There's no browser copy: pages ask the API.
 - The leaderboard and all-results open on the **results** season (like BGS), the outings page on the **current** one.
 - `preserve-society-param.js` needed no change: it only sets `societyId` on links.
