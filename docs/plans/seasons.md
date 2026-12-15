@@ -72,7 +72,7 @@ Build order: 1, then 2, 3 and 4. Item 5 isn't built for now (BGS question 2: a b
 - Show a small preview next to it, falling back to the default image if the file is missing.
 - No server change is needed: `saveCourse` already stores `courseImage`.
 
-**One-off data:** set `course_image` (and `club_name`, which is also empty) for the 9 Botanic courses, matching the files in `assets/images/clubs/`. Do it through the new field, or in one SQL update, coordinated with the BGS plan's course-image step.
+**One-off data (done 15 Dec, SQL):** `course_image` and `club_name` set for the 9 Botanic courses, matching the files in `assets/images/clubs/` (Powerscourt West uses `Powerscourt.png`). BGS's own 2026 pictures weren't used: they have the 2026 date printed on them.
 
 **Files:** `admin/courses.html`.
 

@@ -422,7 +422,11 @@
         white-space: nowrap;
         border: 0;
       }
-    </style>
+          .course-image-field { display: flex; align-items: center; gap: 0.75em; }
+      .course-image-field input { flex: 1; min-width: 0; }
+      .course-image-preview { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; }
+      .course-image-hint { display: block; margin-top: 0.35em; color: #666; }
+</style>
   </head>
   <body class="page-template has-hero-banner" data-page="admin-courses">
     <header class="top js-header">
@@ -516,6 +520,14 @@
             <label for="editCourseMapLoc">Course map / directions URL</label>
             <input type="text" id="editCourseMapLoc" placeholder="https://www.google.com/maps/search/..." />
           </div>
+          <div class="form-group">
+            <label for="editCourseImage">Image file</label>
+            <div class="course-image-field">
+              <input type="text" id="editCourseImage" placeholder="e.g. Corballis.png" />
+              <img id="editCourseImagePreview" class="course-image-preview" alt="" hidden />
+            </div>
+            <small class="course-image-hint">A file name in <code>assets/images/clubs/</code>. Societies with their own website (such as BGS) need the same file in their site's <code>assets/images/clubs/</code>.</small>
+          </div>
 
           <div class="hole-grid-section">
             <label>Holes — Par and stroke index</label>
@@ -602,6 +614,31 @@
         const editClubName = document.getElementById('editClubName');
         const editCourseURL = document.getElementById('editCourseURL');
         const editCourseMapLoc = document.getElementById('editCourseMapLoc');
+        const editCourseImage = document.getElementById('editCourseImage');
+        const editCourseImagePreview = document.getElementById('editCourseImagePreview');
+
+        /** Image file name only (no folders), as stored in courses.course_image. */
+        function cleanImageFile(v) {
+          return String(v || '').trim().split(/[\\/]/).pop();
+        }
+
+        function updateCourseImagePreview() {
+          var file = cleanImageFile(editCourseImage.value);
+          if (!file) {
+            editCourseImagePreview.hidden = true;
+            editCourseImagePreview.removeAttribute('src');
+            return;
+          }
+          editCourseImagePreview.hidden = false;
+          editCourseImagePreview.onerror = function() {
+            this.onerror = null;
+            this.src = '../assets/images/golfBanner.jpg';
+            this.title = 'Not found: ' + file;
+          };
+          editCourseImagePreview.title = file;
+          editCourseImagePreview.src = '../assets/images/clubs/' + encodeURIComponent(file);
+        }
+        editCourseImage.addEventListener('input', updateCourseImagePreview);
         const holeTbody = document.getElementById('holeTbody');
         const parOutEl = document.getElementById('parOut');
         const parInEl = document.getElementById('parIn');
@@ -986,6 +1023,8 @@
           editClubName.value = c.clubName || '';
           editCourseURL.value = c.courseURL || '';
           editCourseMapLoc.value = c.courseMaploc || '';
+          editCourseImage.value = c.courseImage || '';
+          updateCourseImagePreview();
           var p = parseParIndx(c.parIndx);
           setHoleValues(p.pars, p.indexes);
           courseFormDelete.style.display = 'inline-block';
@@ -1003,6 +1042,8 @@
           editClubName.value = '';
           editCourseURL.value = '';
           editCourseMapLoc.value = '';
+          editCourseImage.value = '';
+          updateCourseImagePreview();
           setAiPromptStatus('');
           aiPasteSection.style.display = 'none';
           aiPasteJson.value = '';
@@ -1038,6 +1079,8 @@
           editClubName.value = data.clubName || '';
           editCourseURL.value = data.courseURL || '';
           editCourseMapLoc.value = data.courseMaploc || '';
+          editCourseImage.value = data.courseImage || '';
+          updateCourseImagePreview();
           var p = parseParIndx(data.parIndx || '');
           if (holeTbody.innerHTML === '') renderHoleInputs();
           setHoleValues(p.pars, p.indexes);
@@ -1061,7 +1104,7 @@
             courseURL: (editCourseURL.value || '').trim(),
             courseMaploc: (editCourseMapLoc.value || '').trim(),
             clubName: (editClubName.value || '').trim(),
-            courseImage: ''
+            courseImage: cleanImageFile(editCourseImage.value)
           };
           if (editingCourse) payload.originalCourseName = (editingCourse.courseName || '').trim();
           courseFormSubmit.disabled = true;
